@@ -15,25 +15,9 @@ export function textureCarta(c: Carta): string {
 /** Fattore rispetto alle dimensioni SVG: 1.5 = 300×480 px, nitido anche su telefono. */
 const RISOLUZIONE_PREDEFINITA = 1.5;
 
-/**
- * Un SVG disegnato come immagine non vede i font della pagina: le regole @font-face
- * (con il font dentro, in base64) vanno messe nell'SVG stesso.
- */
-let cssFontSvg = '';
-
-export function impostaFontSvg(css: string): void {
-  cssFontSvg = css;
-}
-
-function conFont(svg: string): string {
-  if (!cssFontSvg) return svg;
-  const fineApertura = svg.indexOf('>', svg.indexOf('<svg')) + 1;
-  return `${svg.slice(0, fineApertura)}<defs><style>${cssFontSvg}</style></defs>${svg.slice(fineApertura)}`;
-}
-
 function rasterizza(svg: string, risoluzione: number, w = CARTA_W, h = CARTA_H): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(new Blob([conFont(svg)], { type: 'image/svg+xml' }));
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');

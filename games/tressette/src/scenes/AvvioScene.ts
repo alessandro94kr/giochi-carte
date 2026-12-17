@@ -40,7 +40,6 @@ export class AvvioScene extends Phaser.Scene {
 
   private async prepara(caricamento: Phaser.GameObjects.Text): Promise<void> {
     crazy.loadingStart();
-    // Il font serve prima delle carte: i numeri negli angoli sono disegnati con lui.
     await Promise.all([initCrazyGames(), (async () => {
       await caricaFont();
       await caricaRisorse(this);
