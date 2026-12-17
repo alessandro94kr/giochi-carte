@@ -1,6 +1,9 @@
 import { type Carta, creaMazzo, distribuisci, mischia, stessaCarta } from '@giochi/carte';
 import { TERZI_ULTIMA_PRESA, carteGiocabili, puntiDaTerzi, terzi, vincitorePresa } from './tressette';
 
+const GIOCATORI = 2;
+const CARTE_IN_MANO = 10;
+
 /**
  * Tressette a due giocatori (con pesca): 10 carte a testa, dopo ogni presa
  * chi ha preso pesca per primo, poi l'altro, finché il mazzo non finisce.
@@ -14,13 +17,15 @@ export class PartitaDue {
   readonly mani: Carta[][];
   readonly mazzo: Carta[];
   readonly terziPresi = [0, 0];
+  /** Carte raccolte da ciascun giocatore (per disegnare i mucchi delle prese). */
+  readonly carteVinte = [0, 0];
   tavolo: Giocata[] = [];
   turno = 0;
   ultimaPresaDi: number | null = null;
 
   constructor(rng: () => number = Math.random, primo = 0) {
     this.mazzo = mischia(creaMazzo(), rng);
-    this.mani = distribuisci(this.mazzo, 2, 10);
+    this.mani = distribuisci(this.mazzo, GIOCATORI, CARTE_IN_MANO);
     this.turno = primo;
   }
 
@@ -41,18 +46,19 @@ export class PartitaDue {
     mano.splice(mano.findIndex((c) => stessaCarta(c, carta)), 1);
     this.tavolo.push({ giocatore, carta });
 
-    if (this.tavolo.length < 2) {
+    if (this.tavolo.length < GIOCATORI) {
       this.turno = 1 - giocatore;
       return { presaDi: null };
     }
 
     const vince = this.tavolo[vincitorePresa(this.tavolo.map((g) => g.carta))]!.giocatore;
     this.terziPresi[vince]! += this.tavolo.reduce((s, g) => s + terzi(g.carta), 0);
+    this.carteVinte[vince]! += this.tavolo.length;
     this.tavolo = [];
     this.turno = vince;
     this.ultimaPresaDi = vince;
 
-    if (this.mazzo.length >= 2) {
+    if (this.mazzo.length >= GIOCATORI) {
       this.mani[vince]!.push(this.mazzo.shift()!);
       this.mani[1 - vince]!.push(this.mazzo.shift()!);
     }

@@ -1,12 +1,24 @@
+/* eslint-disable ts-patterns/no-magic-numbers -- coordinate e tempi di impaginazione della scena (720×1280): dati grafici, non logica */
 import Phaser from 'phaser';
-import { type Carta, SEMI, nomeCarta, stessaCarta, ventaglio } from '@giochi/carte';
-import { TEXTURE_DORSO, textureCarta } from '@giochi/carte/phaser';
+import { type Carta, type Momento, PERSONAGGI, SEMI, battuta, nomeCarta, stessaCarta, ventaglio } from '@giochi/carte';
+import {
+  COLORI,
+  FONT_TITOLI,
+  TEXTURE_DORSO,
+  creaBottone,
+  creaPannello,
+  creaPillola,
+  textureCarta,
+} from '@giochi/carte/phaser';
 import { crazy } from '@giochi/crazygames';
 import { PartitaDue } from '../regole/partita';
 import { sceltaIA } from '../regole/ia';
+import { vincitorePresa } from '../regole/tressette';
+import { TEXTURE } from './risorse';
 
 const IO = 0;
 const IA = 1;
+
 // Dimensioni a schermo, in proporzione 5:8 come la grafica di @giochi/carte.
 const W_CARTA = 130; // carte sul tavolo
 const H_CARTA = 208;
@@ -14,25 +26,61 @@ const W_MANO = 140; // la mia mano
 const H_MANO = 224;
 const W_AVV = 84; // mano coperta dell'avversario
 const H_AVV = 134;
+const W_PICCOLA = 70; // mazzo e mucchi delle prese
+const H_PICCOLA = 112;
 
-// Ventaglio della mia mano e di quella avversaria.
+// Posizioni principali.
+const BARRA_Y = 62;
+const RITRATTO = { x: 84, y: 196, lato: 116 };
+const AVV = { x: 410, y: 205 };
+const AVV_RAGGIO = 700;
+const AVV_PASSO = 3;
+const FUMETTO = { x: 150, y: 318 };
+const TAVOLO_Y = 590;
+const TAVOLO_DX = 75;
+const TAVOLO_ROT = 6;
+const TURNO_Y = 800;
 const MANO_DAL_FONDO = 200;
 const MANO_RAGGIO = 850;
 const MANO_PASSO = 3.6;
-const AVV_Y = 175;
-const AVV_RAGGIO = 700;
-const AVV_PASSO = 3;
+const MAZZO = { x: 92, y: 560 };
+const MUCCHIO: Record<number, { x: number; y: number }> = { [IO]: { x: 640, y: 830 }, [IA]: { x: 640, y: 390 } };
+const TAZZINA = { x: 88, y: 790 };
+const BICCHIERE = { x: 640, y: 610 };
+
 const SOLLEVA_GIOCABILE = 26; // le carte giocabili escono un po' dalla mano
 const SOLLEVA_SOPRA = 18; // e ancora di più sotto il puntatore
 const GRIGIO_NON_GIOCABILE = 0x9a9a9a;
-const TAVOLO_DX = 75;
-const TAVOLO_ROT = 6;
+const OMBRA = { dx: 5, dy: 8, alfa: 0.3 };
 
-/** Tavolo di gioco: le carte sono le texture create da `caricaTextureCarte` nella scena di avvio. */
+// Tempi (ms).
+const T_GIOCATA = 260;
+const T_PAUSA_PRESA = 750;
+const T_RACCOLTA = 320;
+const T_PENSA_IA = 600;
+const T_FUMETTO = 2200;
+const PROBABILITA_BATTUTA = 0.45; // non commenta ogni presa, sarebbe troppo
+
+const FRAZIONI = ['', '⅓', '⅔'];
+const ESITI: Record<number, { testo: string; colore: string }> = {
+  1: { testo: 'Hai vinto!', colore: '#2f6b3a' },
+  0: { testo: 'Pareggio', colore: '#6b4206' },
+  [-1]: { testo: 'Hai perso', colore: '#b3261e' },
+};
+
+interface Punto {
+  x: number;
+  y: number;
+  angolo?: number;
+}
+
+/** Tavolo dell'osteria: tovaglia a quadri, punteggio, mazzo, prese, avversario con le sue battute. */
 export class TavoloScene extends Phaser.Scene {
   private partita!: PartitaDue;
+  private avversario = PERSONAGGI[0]!;
   private oggetti: Phaser.GameObjects.GameObject[] = [];
-  private info!: Phaser.GameObjects.Text;
+  private immaginiTavolo: Phaser.GameObjects.Image[] = [];
+  private fumetto?: Phaser.GameObjects.Container;
   private bloccato = false;
 
   constructor() {
@@ -40,47 +88,184 @@ export class TavoloScene extends Phaser.Scene {
   }
 
   create(): void {
+    const { width, height } = this.scale;
+    this.add.image(width / 2, height / 2, TEXTURE.tovaglia);
+    this.add.image(TAZZINA.x, TAZZINA.y, TEXTURE.tazzina).setDisplaySize(110, 110).setAngle(-12);
+    this.add.image(BICCHIERE.x, BICCHIERE.y, TEXTURE.bicchiere).setDisplaySize(104, 104);
+    this.disegnaAvversario();
+
     this.partita = new PartitaDue();
-    this.info = this.add.text(20, 20, '', { fontSize: '28px', color: '#ffffff' });
+    this.bloccato = false;
+    this.fumetto = undefined;
     crazy.gameplayStart();
     this.ridisegna();
+    this.time.delayedCall(400, () => this.parla('inizio'));
     this.prossimaMossa();
   }
 
+  private traccia<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.oggetti.push(o);
+    return o;
+  }
+
+  /** Carta con la sua ombra; l'ombra segue la carta se questa si muove. */
   private disegnaCarta(c: Carta | null, x: number, y: number, w = W_CARTA, h = H_CARTA): Phaser.GameObjects.Image {
-    const img = this.add.image(x, y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(w, h);
-    this.oggetti.push(img);
+    const ombra = this.traccia(this.add.rectangle(x + OMBRA.dx, y + OMBRA.dy, w * 0.96, h * 0.97, 0x000000, OMBRA.alfa));
+    const img = this.traccia(this.add.image(x, y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(w, h));
+    const segui = (): void => {
+      ombra.setPosition(img.x + OMBRA.dx, img.y + OMBRA.dy).setAngle(img.angle).setVisible(img.visible);
+      ombra.setDisplaySize(img.displayWidth * 0.96, img.displayHeight * 0.97);
+    };
+    this.events.on('postupdate', segui);
+    img.once('destroy', () => this.events.off('postupdate', segui));
     return img;
   }
 
-  private ridisegna(): void {
+  /** Ridisegna lo stato; `origine` fa arrivare con un'animazione l'ultima carta giocata. */
+  private ridisegna(origine?: Punto): void {
     this.oggetti.forEach((o) => o.destroy());
     this.oggetti = [];
     const { width, height } = this.scale;
     const p = this.partita;
 
+    this.disegnaBarra(width);
+    this.disegnaMazzo();
+    this.disegnaMucchio(IA);
+    this.disegnaMucchio(IO);
+
     // Mano dell'avversario: ventaglio coperto e capovolto, in alto.
-    const avv = p.mani[IA]!;
-    ventaglio(avv.length, { cx: width / 2, cy: AVV_Y, raggio: AVV_RAGGIO, passo: AVV_PASSO, capovolto: true }).forEach((pos) =>
+    ventaglio(p.mani[IA]!.length, { cx: AVV.x, cy: AVV.y, raggio: AVV_RAGGIO, passo: AVV_PASSO, capovolto: true }).forEach((pos) =>
       this.disegnaCarta(null, pos.x, pos.y, W_AVV, H_AVV).setAngle(pos.angolo),
     );
 
     // Carte sul tavolo, leggermente ruotate come appoggiate a mano.
-    p.tavolo.forEach((g, i) => {
+    this.immaginiTavolo = p.tavolo.map((g, i) => {
       const lato = i === 0 ? -1 : 1;
-      this.disegnaCarta(g.carta, width / 2 + lato * TAVOLO_DX, height / 2).setAngle(lato * TAVOLO_ROT);
+      return this.disegnaCarta(g.carta, width / 2 + lato * TAVOLO_DX, TAVOLO_Y).setAngle(lato * TAVOLO_ROT);
     });
+    const ultima = this.immaginiTavolo.at(-1);
+    if (origine && ultima) {
+      const arrivo = { x: ultima.x, y: ultima.y, angle: ultima.angle };
+      ultima.setPosition(origine.x, origine.y).setAngle(origine.angolo ?? 0);
+      this.tweens.add({ targets: ultima, ...arrivo, duration: T_GIOCATA, ease: 'Cubic.easeOut' });
+    }
 
-    // La mia mano: ventaglio ordinato per seme e valore; le carte giocabili sono sollevate.
+    this.disegnaTurno(width);
+    this.disegnaMano(width, height);
+    if (this.fumetto) this.children.bringToTop(this.fumetto);
+  }
+
+  private disegnaAvversario(): void {
+    const { x, y, lato } = RITRATTO;
+    this.add.circle(x + 4, y + 6, lato / 2, 0x000000, 0.35);
+    this.add.image(x, y, TEXTURE.ritratto(this.avversario.id)).setDisplaySize(lato, lato);
+    this.add.existing(creaPillola(this, x, y + lato / 2 + 14, this.avversario.nome.it, 18));
+  }
+
+  /** Fumetto con una battuta dell'avversario, che sparisce da solo. */
+  private parla(momento: Momento, probabilita = 1): void {
+    if (Math.random() > probabilita) return;
+    this.fumetto?.destroy();
+    const frase = battuta(this.avversario, momento).it;
+    const testo = this.add
+      .text(0, 0, frase, {
+        fontFamily: FONT_TITOLI,
+        fontSize: '26px',
+        fontStyle: 'italic bold',
+        color: '#2b1d12',
+        wordWrap: { width: 380 },
+      })
+      .setOrigin(0, 0.5);
+    const w = testo.width + 40;
+    const h = testo.height + 30;
+    testo.setX(20);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(4, -h / 2 + 6, w, h, 18);
+    g.fillStyle(COLORI.pergamena, 1).fillRoundedRect(0, -h / 2, w, h, 18);
+    g.lineStyle(3, COLORI.oroScuro, 1).strokeRoundedRect(0, -h / 2, w, h, 18);
+    g.fillStyle(COLORI.pergamena, 1).fillTriangle(18, -h / 2 + 2, 44, -h / 2 + 2, 8, -h / 2 - 30);
+    g.lineStyle(3, COLORI.oroScuro, 1).lineBetween(18, -h / 2, 8, -h / 2 - 30).lineBetween(8, -h / 2 - 30, 44, -h / 2);
+    const fumetto = this.add.container(FUMETTO.x, FUMETTO.y, [g, testo]).setScale(0.6).setAlpha(0);
+    this.fumetto = fumetto;
+    this.tweens.add({ targets: fumetto, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
+    this.time.delayedCall(T_FUMETTO, () =>
+      this.tweens.add({ targets: fumetto, alpha: 0, duration: 250, onComplete: () => fumetto.destroy() }),
+    );
+  }
+
+  private disegnaBarra(width: number): void {
+    const g = this.traccia(this.add.graphics());
+    g.fillStyle(0x2b1608, 0.82).fillRoundedRect(30, BARRA_Y - 36, width - 60, 72, 20);
+    g.lineStyle(2, COLORI.oro, 0.7).strokeRoundedRect(30, BARRA_Y - 36, width - 60, 72, 20);
+
+    const [mio, suo] = this.partita.terziPresi;
+    this.bloccoPunteggio(56, 'TU', mio!, 0);
+    this.bloccoPunteggio(width - 56, 'NONNO', suo!, 1);
+    this.traccia(
+      this.add
+        .text(width / 2, BARRA_Y, 'TRESSETTE', { fontFamily: FONT_TITOLI, fontSize: '24px', fontStyle: 'bold', color: COLORI.testoOro })
+        .setOrigin(0.5)
+        .setLetterSpacing(3)
+        .setAlpha(0.85),
+    );
+  }
+
+  /** Nome e punti (interi più i terzi in piccolo), allineati a sinistra o a destra. */
+  private bloccoPunteggio(x: number, nome: string, terzi: number, allineamento: 0 | 1): void {
+    const interi = Math.floor(terzi / 3);
+    const frazione = FRAZIONI[terzi % 3]!;
+    const nomeTxt = this.add
+      .text(x, BARRA_Y, nome, { fontFamily: FONT_TITOLI, fontSize: '22px', fontStyle: 'bold', color: COLORI.testoChiaro })
+      .setOrigin(allineamento, 0.5)
+      .setAlpha(0.8);
+    const verso = allineamento === 0 ? 1 : -1;
+    const punti = this.add
+      .text(x + verso * (nomeTxt.width + 16), BARRA_Y + 2, `${interi}${frazione}`, {
+        fontFamily: FONT_TITOLI,
+        fontSize: '40px',
+        fontStyle: 'bold',
+        color: COLORI.testoOro,
+      })
+      .setOrigin(allineamento, 0.5);
+    this.traccia(nomeTxt);
+    this.traccia(punti);
+  }
+
+  private disegnaMazzo(): void {
+    const rimaste = this.partita.mazzo.length;
+    if (rimaste === 0) return;
+    const strati = Math.min(4, Math.ceil(rimaste / 5));
+    Array.from({ length: strati }).forEach((_, i) =>
+      this.disegnaCarta(null, MAZZO.x - i * 2, MAZZO.y - i * 3, W_PICCOLA, H_PICCOLA).setAngle(-4),
+    );
+    this.traccia(creaPillola(this, MAZZO.x, MAZZO.y + H_PICCOLA / 2 + 30, `${rimaste}`, 22));
+  }
+
+  private disegnaMucchio(chi: number): void {
+    const n = this.partita.carteVinte[chi]!;
+    if (n === 0) return;
+    const { x, y } = MUCCHIO[chi]!;
+    const strati = Math.min(5, Math.ceil(n / 4));
+    Array.from({ length: strati }).forEach((_, i) =>
+      this.disegnaCarta(null, x + (i % 2 === 0 ? 0 : 3), y - i * 3, W_PICCOLA, H_PICCOLA).setAngle(84 + (i % 3) * 4),
+    );
+    this.traccia(creaPillola(this, x, y + 62, `${n / 2} prese`, 18));
+  }
+
+  private disegnaTurno(width: number): void {
+    const p = this.partita;
+    if (p.finita) return;
+    const mio = p.tavolo.length === 0 ? 'Tocca a te' : 'Rispondi';
+    const testo = p.turno === IO ? mio : 'Il nonno ci pensa…';
+    this.traccia(creaPillola(this, width / 2, TURNO_Y, testo, 26));
+  }
+
+  private disegnaMano(width: number, height: number): void {
+    const p = this.partita;
     const mioTurno = p.turno === IO && !this.bloccato;
     const giocabili = mioTurno ? p.giocabili(IO) : [];
     const mano = ordinaMano(p.mani[IO]!);
-    const posizioni = ventaglio(mano.length, {
-      cx: width / 2,
-      cy: height - MANO_DAL_FONDO,
-      raggio: MANO_RAGGIO,
-      passo: MANO_PASSO,
-    });
+    const posizioni = ventaglio(mano.length, { cx: width / 2, cy: height - MANO_DAL_FONDO, raggio: MANO_RAGGIO, passo: MANO_PASSO });
     mano.forEach((c, i) => {
       const pos = posizioni[i]!;
       const ok = giocabili.some((g) => stessaCarta(g, c));
@@ -91,33 +276,48 @@ export class TavoloScene extends Phaser.Scene {
       img.setInteractive({ useHandCursor: true });
       img.on('pointerover', () => img.setY(y - SOLLEVA_SOPRA));
       img.on('pointerout', () => img.setY(y));
-      img.on('pointerup', () => this.giocaCarta(IO, c));
+      img.on('pointerup', () => this.giocaCarta(IO, c, { x: img.x, y: img.y, angolo: pos.angolo }));
     });
-
-    const [mio, suo] = p.punteggio();
-    this.info.setText(`Tu ${mio} – ${suo} Avversario   ·   Mazzo: ${p.mazzo.length}`);
   }
 
-  private giocaCarta(chi: number, c: Carta): void {
+  private giocaCarta(chi: number, c: Carta, origine: Punto): void {
     if (this.bloccato) return;
-    const presaCompleta = this.partita.tavolo.length === 1;
-    if (presaCompleta) {
-      // Mostra le due carte un attimo prima di raccoglierle.
-      this.partita.tavolo.push({ giocatore: chi, carta: c });
-      this.bloccato = true;
-      this.ridisegna();
-      this.partita.tavolo.pop();
-      this.time.delayedCall(900, () => {
-        this.bloccato = false;
-        this.partita.gioca(chi, c);
-        this.ridisegna();
-        this.prossimaMossa();
-      });
+    const p = this.partita;
+    if (p.tavolo.length === 0) {
+      p.gioca(chi, c);
+      this.ridisegna(origine);
+      this.prossimaMossa();
       return;
     }
-    this.partita.gioca(chi, c);
-    this.ridisegna();
-    this.prossimaMossa();
+
+    // Seconda carta: la mostro, poi le due carte vanno al mucchio di chi prende.
+    const prima = p.tavolo[0]!;
+    const vince = [prima.giocatore, chi][vincitorePresa([prima.carta, c])]!;
+    p.tavolo.push({ giocatore: chi, carta: c });
+    this.bloccato = true;
+    this.ridisegna(origine);
+    p.tavolo.pop();
+
+    const meta = MUCCHIO[vince]!;
+    this.time.delayedCall(T_PAUSA_PRESA, () => {
+      this.parla(vince === IA ? 'prende' : 'perdePresa', PROBABILITA_BATTUTA);
+      this.tweens.add({
+        targets: this.immaginiTavolo,
+        x: meta.x,
+        y: meta.y,
+        angle: 90,
+        displayWidth: W_PICCOLA,
+        displayHeight: H_PICCOLA,
+        duration: T_RACCOLTA,
+        ease: 'Cubic.easeIn',
+        onComplete: () => {
+          this.bloccato = false;
+          p.gioca(chi, c);
+          this.ridisegna();
+          this.prossimaMossa();
+        },
+      });
+    });
   }
 
   private prossimaMossa(): void {
@@ -125,11 +325,11 @@ export class TavoloScene extends Phaser.Scene {
     if (p.finita) return this.fine();
     if (p.turno === IA) {
       this.bloccato = true;
-      this.time.delayedCall(600, () => {
+      this.time.delayedCall(T_PENSA_IA, () => {
         this.bloccato = false;
         const carta = sceltaIA(p, IA);
         console.debug('IA gioca', nomeCarta(carta));
-        this.giocaCarta(IA, carta);
+        this.giocaCarta(IA, carta, { x: AVV.x, y: AVV.y });
       });
     }
   }
@@ -139,15 +339,40 @@ export class TavoloScene extends Phaser.Scene {
     const [mio, suo] = this.partita.punteggio();
     if (mio > suo) crazy.happytime();
     const { width, height } = this.scale;
-    const esito = mio > suo ? 'Hai vinto!' : mio < suo ? 'Hai perso' : 'Pareggio';
-    this.add.text(width / 2, height / 2 - 120, `${esito}\n${mio} – ${suo}`, { fontSize: '56px', color: '#ffffff', align: 'center' }).setOrigin(0.5);
-    const ancora = this.add
-      .text(width / 2, height / 2 + 40, '  Gioca ancora  ', { fontSize: '44px', color: '#0b3d2e', backgroundColor: '#f2d16b' })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    ancora.on('pointerup', async () => {
+    const cy = height / 2 + 20;
+    const { testo: esito, colore: coloreEsito } = ESITI[Math.sign(mio - suo)]!;
+    const frase = battuta(this.avversario, mio > suo ? 'perde' : 'vince').it;
+
+    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.55).setInteractive();
+    creaPannello(this, width / 2, cy, 580, 600);
+    this.add.image(width / 2, cy - 300, TEXTURE.ritratto(this.avversario.id)).setDisplaySize(140, 140);
+    this.add
+      .text(width / 2, cy - 180, esito, { fontFamily: FONT_TITOLI, fontSize: '64px', fontStyle: 'bold', color: coloreEsito })
+      .setOrigin(0.5);
+    const numero = { fontFamily: FONT_TITOLI, fontSize: '96px', fontStyle: 'bold', color: '#2b1d12' };
+    this.add.text(width / 2 - 110, cy - 60, `${mio}`, numero).setOrigin(0.5);
+    this.add.text(width / 2 + 110, cy - 60, `${suo}`, numero).setOrigin(0.5);
+    this.add.text(width / 2, cy - 60, '–', { ...numero, fontSize: '64px' }).setOrigin(0.5);
+    const etichetta = { fontFamily: FONT_TITOLI, fontSize: '24px', fontStyle: 'bold', color: '#6b4206' };
+    this.add.text(width / 2 - 110, cy + 10, 'TU', etichetta).setOrigin(0.5);
+    this.add.text(width / 2 + 110, cy + 10, 'NONNO', etichetta).setOrigin(0.5);
+    this.add
+      .text(width / 2, cy + 80, `«${frase}»`, {
+        fontFamily: FONT_TITOLI,
+        fontSize: '28px',
+        fontStyle: 'italic',
+        color: '#2b1d12',
+        align: 'center',
+        wordWrap: { width: 480 },
+      })
+      .setOrigin(0.5);
+
+    creaBottone(this, width / 2, cy + 200, 'Gioca ancora', async () => {
       // Pubblicità tra una partita e l'altra (mai durante la mano).
-      await crazy.midgameAd(() => this.sound.setMute(true), () => this.sound.setMute(false));
+      await crazy.midgameAd(
+        () => this.sound.setMute(true),
+        () => this.sound.setMute(false),
+      );
       this.scene.restart();
     });
   }

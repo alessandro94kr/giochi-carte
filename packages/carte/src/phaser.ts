@@ -15,21 +15,21 @@ export function textureCarta(c: Carta): string {
 /** Fattore rispetto alle dimensioni SVG: 1.5 = 300×480 px, nitido anche su telefono. */
 const RISOLUZIONE_PREDEFINITA = 1.5;
 
-function rasterizza(svg: string, risoluzione: number): Promise<HTMLCanvasElement> {
+function rasterizza(svg: string, risoluzione: number, w = CARTA_W, h = CARTA_H): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = Math.round(CARTA_W * risoluzione);
-      canvas.height = Math.round(CARTA_H * risoluzione);
+      canvas.width = Math.round(w * risoluzione);
+      canvas.height = Math.round(h * risoluzione);
       canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
       resolve(canvas);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('SVG della carta non valido'));
+      reject(new Error('SVG non valido'));
     };
     img.src = url;
   });
@@ -45,3 +45,11 @@ export async function caricaTextureCarte(scene: Phaser.Scene, risoluzione = RISO
       .map(async ([chiave, svg]) => scene.textures.addCanvas(chiave, await rasterizza(svg, risoluzione))),
   );
 }
+
+/** Crea una texture da un SVG qualsiasi (ritratti, decorazioni), se non esiste già. */
+export async function caricaSvg(scene: Phaser.Scene, chiave: string, svg: string, w: number, h: number, risoluzione = RISOLUZIONE_PREDEFINITA): Promise<void> {
+  if (scene.textures.exists(chiave)) return;
+  scene.textures.addCanvas(chiave, await rasterizza(svg, risoluzione, w, h));
+}
+
+export * from './interfaccia';
