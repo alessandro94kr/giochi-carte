@@ -11,6 +11,15 @@ export class Incontro {
 
   constructor(readonly obiettivo = OBIETTIVO_PREDEFINITO) {}
 
+  /** Riprende una partita salvata tra una mano e l'altra. */
+  static ripristina(obiettivo: number, totali: readonly [number, number], smazzate: number): Incontro {
+    const i = new Incontro(obiettivo);
+    i.totali[0] = totali[0];
+    i.totali[1] = totali[1];
+    i.smazzate = smazzate;
+    return i;
+  }
+
   /** Chi apre la prossima smazzata: si alterna, a partire dal giocatore 0. */
   get primo(): number {
     return this.smazzate % this.totali.length;

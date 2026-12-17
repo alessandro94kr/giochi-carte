@@ -29,7 +29,12 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 
 ## Stato
 
-- Tressette a due giocatori con pesca, contro un'IA semplice.
+- Tressette a due giocatori con pesca; la carta pescata si mostra all'avversario e resta scoperta nella sua mano.
+- Quattro avversari da sbloccare in ordine (Nonno Peppino, Rosa la barista, il Maresciallo, Zio Totò) con IA a quattro livelli (`regole/ia.ts`): principiante, memoria delle carte uscite, carte mostrate e semi mancanti, finale calcolato esatto.
+- Progressi salvati con il modulo Data dell'SDK (fuori da CrazyGames: localStorage): sblocchi, record per avversario, vittorie di fila, partita in corso tra una mano e l'altra, sfida del giorno (`src/progressi.ts`).
+- Sfida del giorno: una mano contro Zio Totò con lo stesso mazzo per tutti, migliore del giorno e giorni di fila.
+- Aiuti per chi non conosce il gioco (disattivabili): regole in 5 pagine alla prima partita, consigli che compaiono una volta, promemoria dell'ordine di presa, pallino verde sulle carte che prendono, carta vincente evidenziata, "+⅓" a ogni presa.
+- Pausa (Riprendi, Regole, Menu), suggerimento con pubblicità facoltativa, partita a 11, 21 o 31 punti, sul telefono primo tocco solleva e secondo gioca.
 - Tema "osteria italiana": tovaglia a quadri, tazzina e bicchiere di vino, avversari con ritratto e battute (`packages/carte/src/personaggi.ts`, testi già anche in inglese). Primo avversario: Nonno Peppino. Mano a ventaglio, animazioni di giocata e presa, schermate di inizio e fine.
 - Partita a 21 punti su più smazzate (`regole/incontro.ts`), con riepilogo tra una mano e l'altra.
 - Suoni sintetizzati con Web Audio (`packages/carte/src/suoni.ts`): carta, presa, mischiata, brusio del bar, vittoria e sconfitta; tasto per togliere l'audio, scelta salvata.
@@ -38,6 +43,6 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 
 ## Prossimi passi
 
-- Animazioni delle carte (distribuzione, giocata, presa).
-- IA più forte (memoria delle carte uscite), accuso/napoletana, Tressette a 4.
-- Salvataggio statistiche con l'SDK, suoni, schermata regole.
+- Variante con accusi (napoletana), Tressette a 4.
+- Traduzione in inglese e impaginazione orizzontale per il desktop.
+- Requisiti SDK ancora da fare: `muteAudio`, CSS anti-selezione, ripresa dell'audio su iOS.
