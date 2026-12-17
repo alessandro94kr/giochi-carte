@@ -12,7 +12,7 @@ let corrente: Progressi = progressiIniziali();
 export const stato = {
   carica(): void {
     corrente = leggiProgressi(crazy.archivio);
-    impostaLingua(corrente.lingua ?? linguaDelBrowser());
+    impostaLingua(corrente.lingua ?? linguaDelBrowser(crazy.lingue));
     aggiornaPagina();
   },
 

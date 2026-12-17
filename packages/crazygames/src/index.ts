@@ -20,7 +20,7 @@ interface CrazySdk {
     addSettingsChangeListener?(ascolta: (s: { muteAudio?: boolean }) => void): void;
   };
   data?: Archivio;
-  user?: { systemInfo?: { device?: { type?: string } } };
+  user?: { systemInfo?: { device?: { type?: string }; locale?: string } };
   ad: {
     requestAd(
       type: 'midgame' | 'rewarded',
@@ -120,6 +120,17 @@ export const crazy = {
    */
   get archivio(): Archivio {
     return sdk?.data ?? archivioLocale();
+  },
+
+  /**
+   * Lingue preferite del giocatore. CrazyGames chiede di usare la lingua dell'SDK (systemInfo.locale)
+   * e, se manca, l'inglese; fuori da CrazyGames valgono quelle del browser.
+   */
+  get lingue(): readonly string[] {
+    const locale = sdk?.user?.systemInfo?.locale;
+    if (locale) return [locale];
+    if (sdk) return [];
+    return typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? [navigator.language])];
   },
 
   /** Tipo di dispositivo: dall'SDK su CrazyGames, altrimenti dal tipo di puntatore. */
