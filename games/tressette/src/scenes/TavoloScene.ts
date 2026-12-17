@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { type Carta, nomeCarta, stessaCarta } from '@giochi/carte';
+import { type Carta, SEMI, nomeCarta, stessaCarta, ventaglio } from '@giochi/carte';
 import { TEXTURE_DORSO, textureCarta } from '@giochi/carte/phaser';
 import { crazy } from '@giochi/crazygames';
 import { PartitaDue } from '../regole/partita';
@@ -7,8 +7,26 @@ import { sceltaIA } from '../regole/ia';
 
 const IO = 0;
 const IA = 1;
-const W_CARTA = 130;
-const H_CARTA = 208; // proporzione 5:8 della grafica in @giochi/carte
+// Dimensioni a schermo, in proporzione 5:8 come la grafica di @giochi/carte.
+const W_CARTA = 130; // carte sul tavolo
+const H_CARTA = 208;
+const W_MANO = 140; // la mia mano
+const H_MANO = 224;
+const W_AVV = 84; // mano coperta dell'avversario
+const H_AVV = 134;
+
+// Ventaglio della mia mano e di quella avversaria.
+const MANO_DAL_FONDO = 200;
+const MANO_RAGGIO = 850;
+const MANO_PASSO = 3.6;
+const AVV_Y = 175;
+const AVV_RAGGIO = 700;
+const AVV_PASSO = 3;
+const SOLLEVA_GIOCABILE = 26; // le carte giocabili escono un po' dalla mano
+const SOLLEVA_SOPRA = 18; // e ancora di più sotto il puntatore
+const GRIGIO_NON_GIOCABILE = 0x9a9a9a;
+const TAVOLO_DX = 75;
+const TAVOLO_ROT = 6;
 
 /** Tavolo di gioco: le carte sono le texture create da `caricaTextureCarte` nella scena di avvio. */
 export class TavoloScene extends Phaser.Scene {
@@ -29,9 +47,8 @@ export class TavoloScene extends Phaser.Scene {
     this.prossimaMossa();
   }
 
-  private disegnaCarta(c: Carta | null, x: number, y: number, cliccabile = false): Phaser.GameObjects.Image {
-    const img = this.add.image(x, y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(W_CARTA, H_CARTA);
-    if (cliccabile) img.setInteractive({ useHandCursor: true });
+  private disegnaCarta(c: Carta | null, x: number, y: number, w = W_CARTA, h = H_CARTA): Phaser.GameObjects.Image {
+    const img = this.add.image(x, y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(w, h);
     this.oggetti.push(img);
     return img;
   }
@@ -42,24 +59,39 @@ export class TavoloScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const p = this.partita;
 
-    // Mano dell'avversario, coperta.
-    p.mani[IA]!.forEach((_, i, arr) => this.disegnaCarta(null, width / 2 + (i - (arr.length - 1) / 2) * 60, 180));
+    // Mano dell'avversario: ventaglio coperto e capovolto, in alto.
+    const avv = p.mani[IA]!;
+    ventaglio(avv.length, { cx: width / 2, cy: AVV_Y, raggio: AVV_RAGGIO, passo: AVV_PASSO, capovolto: true }).forEach((pos) =>
+      this.disegnaCarta(null, pos.x, pos.y, W_AVV, H_AVV).setAngle(pos.angolo),
+    );
 
-    // Carte sul tavolo.
-    p.tavolo.forEach((g, i) => this.disegnaCarta(g.carta, width / 2 + (i === 0 ? -75 : 75), height / 2));
+    // Carte sul tavolo, leggermente ruotate come appoggiate a mano.
+    p.tavolo.forEach((g, i) => {
+      const lato = i === 0 ? -1 : 1;
+      this.disegnaCarta(g.carta, width / 2 + lato * TAVOLO_DX, height / 2).setAngle(lato * TAVOLO_ROT);
+    });
 
-    // La mia mano, su due file se serve.
-    const giocabili = p.turno === IO && !this.bloccato ? p.giocabili(IO) : [];
-    const mano = p.mani[IO]!;
+    // La mia mano: ventaglio ordinato per seme e valore; le carte giocabili sono sollevate.
+    const mioTurno = p.turno === IO && !this.bloccato;
+    const giocabili = mioTurno ? p.giocabili(IO) : [];
+    const mano = ordinaMano(p.mani[IO]!);
+    const posizioni = ventaglio(mano.length, {
+      cx: width / 2,
+      cy: height - MANO_DAL_FONDO,
+      raggio: MANO_RAGGIO,
+      passo: MANO_PASSO,
+    });
     mano.forEach((c, i) => {
-      const fila = i < 5 ? 0 : 1;
-      const col = i % 5;
-      const inFila = fila === 0 ? Math.min(5, mano.length) : mano.length - 5;
-      const x = width / 2 + (col - (inFila - 1) / 2) * (W_CARTA + 10);
-      const y = height - 368 + fila * (H_CARTA + 16);
+      const pos = posizioni[i]!;
       const ok = giocabili.some((g) => stessaCarta(g, c));
-      const cont = this.disegnaCarta(c, x, y, ok).setAlpha(ok || p.turno !== IO ? 1 : 0.45);
-      if (ok) cont.on('pointerup', () => this.giocaCarta(IO, c));
+      const y = pos.y - (ok ? SOLLEVA_GIOCABILE : 0);
+      const img = this.disegnaCarta(c, pos.x, y, W_MANO, H_MANO).setAngle(pos.angolo);
+      if (mioTurno && !ok) img.setTint(GRIGIO_NON_GIOCABILE);
+      if (!ok) return;
+      img.setInteractive({ useHandCursor: true });
+      img.on('pointerover', () => img.setY(y - SOLLEVA_SOPRA));
+      img.on('pointerout', () => img.setY(y));
+      img.on('pointerup', () => this.giocaCarta(IO, c));
     });
 
     const [mio, suo] = p.punteggio();
@@ -119,4 +151,9 @@ export class TavoloScene extends Phaser.Scene {
       this.scene.restart();
     });
   }
+}
+
+/** Ordine di visualizzazione della mano: per seme, poi per valore. */
+function ordinaMano(mano: readonly Carta[]): Carta[] {
+  return [...mano].sort((a, b) => SEMI.indexOf(a.seme) - SEMI.indexOf(b.seme) || a.valore - b.valore);
 }

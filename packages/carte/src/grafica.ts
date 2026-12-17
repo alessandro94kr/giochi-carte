@@ -65,7 +65,8 @@ function coppa(): string {
 }
 
 function spada(): string {
-  return `
+  // Lama verso l'alto, impugnatura in basso.
+  return `<g transform="rotate(180)">
     <path d="M-4,-7 L4,-7 L4,15 L0,24 L-4,15 Z" fill="#d7e0ea" stroke="#13283f" stroke-width="1.8" stroke-linejoin="round"/>
     <line x1="0" y1="-6" x2="0" y2="18" stroke="#8ea3b8" stroke-width="1.4"/>
     <path d="M-15,-11 Q0,-6 15,-11 L15,-6 Q0,-2 -15,-6 Z" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.6"/>
@@ -74,7 +75,7 @@ function spada(): string {
     <rect x="-3" y="-21" width="6" height="11" rx="1.5" fill="#28507a" stroke="#13283f" stroke-width="1.4"/>
     <line x1="-3" y1="-17.5" x2="3" y2="-17.5" stroke="#9cb8d6" stroke-width="1"/>
     <line x1="-3" y1="-14" x2="3" y2="-14" stroke="#9cb8d6" stroke-width="1"/>
-    <circle cx="0" cy="-24" r="4.2" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.4"/>`;
+    <circle cx="0" cy="-24" r="4.2" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.4"/></g>`;
 }
 
 function bastone(): string {
