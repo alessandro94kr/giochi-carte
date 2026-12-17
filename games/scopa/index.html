@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Scopa – Italian Card Game</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      /* Parete dell'osteria: carta da parati a righe sopra, perlinato di legno sotto. Si vede ai lati sul desktop. */
+      body {
+        background:
+          radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%),
+          linear-gradient(to bottom, transparent 62%, #2a1407 62%, #2a1407 63.2%, transparent 63.2%),
+          repeating-linear-gradient(90deg, #5a3017 0 46px, #4a2611 46px 50px) bottom / 100% 37% no-repeat,
+          repeating-linear-gradient(90deg, #7a4a24 0 34px, #74431f 34px 38px, #7a4a24 38px 72px, #6a3c1b 72px 76px) top / 100% 62% no-repeat,
+          #2e170a;
+      }
+      /* Richiesto da CrazyGames: niente selezione, lente o menu contestuale tenendo premuto su tablet e telefoni. */
+      body {
+        -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+        -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+      }
+      #gioco { position: relative; z-index: 1; width: 100%; height: 100%; }
+      .lato {
+        position: fixed; top: 0; bottom: 0; z-index: 0; display: none;
+        width: calc((100vw - 100vh * 720 / 1280) / 2);
+        align-items: center; justify-content: center; pointer-events: none;
+      }
+      .lato svg { width: min(78%, 340px); height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
+      #lato-sinistro { left: 0; }
+      #lato-destro { right: 0; }
+      /* Solo quando ai lati c'è spazio vero (schermo orizzontale largo). */
+      @media (min-aspect-ratio: 13/10) { .lato { display: flex; } }
+    </style>
+  </head>
+  <body>
+    <div class="lato" id="lato-sinistro">
+      <!-- Lavagna dell'osteria con le regole in breve: utile a chi non conosce il gioco. -->
+      <svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="6" y="6" width="288" height="368" rx="10" fill="#7a4a24" stroke="#3e2412" stroke-width="4"/>
+        <rect x="22" y="22" width="256" height="336" rx="4" fill="#26302a"/>
+        <g font-family="Georgia, serif" fill="#f3efe2" text-anchor="middle">
+          <text id="lavagna-titolo" x="150" y="70" font-size="30" font-style="italic">Oggi: Scopa</text>
+          <line x1="60" y1="88" x2="240" y2="88" stroke="#f3efe2" stroke-width="2" opacity="0.6"/>
+          <text id="lavagna-sotto" x="150" y="122" font-size="19" opacity="0.85">Prendi la carta uguale</text>
+          <text id="lavagna-somma" x="150" y="150" font-size="19" opacity="0.85">o la somma:</text>
+          <text x="150" y="190" font-size="30" font-weight="bold">7 ← 3 + 4</text>
+          <text id="lavagna-punti" x="150" y="236" font-size="19" opacity="0.85">1 punto per:</text>
+          <text id="lavagna-voci1" x="150" y="268" font-size="20">carte · denari</text>
+          <text id="lavagna-voci2" x="150" y="298" font-size="20">settebello · primiera</text>
+          <text id="lavagna-voci3" x="150" y="334" font-size="22" font-weight="bold">ogni scopa!</text>
+        </g>
+      </svg>
+    </div>
+    <div class="lato" id="lato-destro">
+      <!-- Mensola con bottiglie e fiasco. -->
+      <svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="60" y="40" width="34" height="34" rx="17" fill="#e7dcc4" stroke="#3e2412" stroke-width="3"/>
+        <path d="M77 46 L77 57 L85 61" stroke="#3e2412" stroke-width="3" fill="none"/>
+        <g stroke="#1c0e05" stroke-width="3">
+          <path d="M40 120 h22 v-34 h10 v34 h22 v130 h-54 z" fill="#2f5d34"/>
+          <path d="M110 140 h18 v-40 h10 v40 h18 v110 h-46 z" fill="#7a1d2a"/>
+          <path d="M172 250 c-30 0 -40 -26 -40 -50 c0 -30 22 -44 30 -50 v-40 h20 v40 c8 6 30 20 30 50 c0 24 -10 50 -40 50 z" fill="#8a1a22"/>
+          <path d="M140 196 c10 30 54 30 64 0" fill="none" stroke="#d9b56b" stroke-width="10"/>
+          <path d="M218 130 h16 v-30 h10 v30 h16 v120 h-42 z" fill="#c9a227"/>
+        </g>
+        <rect x="20" y="250" width="260" height="16" fill="#6e4122" stroke="#2e170a" stroke-width="3"/>
+        <path d="M40 266 l10 30 h10 l-6 -30 M250 266 l-10 30 h-10 l6 -30" fill="#4a2a12" stroke="#2e170a" stroke-width="3"/>
+      </svg>
+    </div>
+    <div id="gioco"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
