@@ -105,6 +105,9 @@ export const TESTI = {
   // Pausa e regole.
   pausa: { it: 'Pausa', en: 'Paused' },
   riprendi: { it: 'Riprendi', en: 'Resume' },
+  menuSalva: { it: 'Menu (si salva)', en: 'Menu (saved)' },
+  abbandona: { it: 'Abbandona la partita', en: 'Quit this game' },
+  confermaAbbandona: { it: 'Sicuro? Conta come persa', en: 'Sure? It counts as a loss' },
   comeSiGioca: (i: number, n: number): Testo => ({ it: `Come si gioca · ${i}/${n}`, en: `How to play · ${i}/${n}` }),
   indietro: { it: 'Indietro', en: 'Back' },
   avanti: { it: 'Avanti', en: 'Next' },

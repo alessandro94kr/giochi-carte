@@ -686,7 +686,18 @@ export class TavoloScene extends Phaser.Scene {
         this.tweens.resumeAll();
         this.scene.start('Avvio');
       },
+      abbandona: () => this.abbandona(),
     });
+  }
+
+  /** Lascia la partita: è una sconfitta (azzera la serie). Sfida e mano di prova non contano. */
+  private abbandona(): void {
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    if (!this.sfida && !this.guidata) {
+      stato.aggiorna((x) => registraPartita(x, this.indiceAvversario, this.avversario.id, false, PERSONAGGI.length));
+    }
+    this.scene.start('Avvio');
   }
 
   private riprendi(): void {

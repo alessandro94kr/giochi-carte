@@ -128,9 +128,14 @@ export interface AzioniPausa {
   riprendi: () => void;
   regole: () => void;
   menu: () => void;
+  /** Lascia la partita: conta come persa (nella sfida e nella prova si torna solo al menu). */
+  abbandona: () => void;
 }
 
-/** Finestra di pausa: riprendi, rileggi le regole o torna al menu (la partita resta salvata). */
+/**
+ * Finestra di pausa: riprendi, rileggi le regole, torna al menu (la partita resta salvata)
+ * oppure abbandona, con un secondo tocco di conferma.
+ */
 export function mostraPausa(scene: Phaser.Scene, azioni: AzioniPausa): void {
   const { width, height } = scene.scale;
   const cx = width / 2;
@@ -142,12 +147,25 @@ export function mostraPausa(scene: Phaser.Scene, azioni: AzioniPausa): void {
   };
   radice.add([
     velo(scene),
-    creaPannello(scene, cx, cy, 520, 560),
-    scene.add.text(cx, cy - 190, t(TESTI.pausa), { fontFamily: FONT_TITOLI, fontSize: '56px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
-    creaBottone(scene, cx, cy - 60, t(TESTI.riprendi), esegui(azioni.riprendi), { larghezza: 360 }),
-    creaBottone(scene, cx, cy + 60, t(TESTI.regole), esegui(azioni.regole), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
-    creaBottone(scene, cx, cy + 170, t(TESTI.menu), esegui(azioni.menu), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
+    creaPannello(scene, cx, cy, 540, 680),
+    scene.add.text(cx, cy - 250, t(TESTI.pausa), { fontFamily: FONT_TITOLI, fontSize: '56px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
+    creaBottone(scene, cx, cy - 120, t(TESTI.riprendi), esegui(azioni.riprendi), { larghezza: 360 }),
+    creaBottone(scene, cx, cy, t(TESTI.regole), esegui(azioni.regole), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
+    creaBottone(scene, cx, cy + 110, t(TESTI.menuSalva), esegui(azioni.menu), { larghezza: 360, altezza: 80, dimensioneTesto: 32 }),
   ]);
+  // Abbandona: il primo tocco chiede conferma, il secondo esce.
+  let conferma = false;
+  const etichetta = (): string => t(conferma ? TESTI.confermaAbbandona : TESTI.abbandona);
+  radice.add(
+    creaInterruttore(scene, cx, cy + 225, 440, etichetta, () => {
+      if (!conferma) {
+        conferma = true;
+        return;
+      }
+      radice.destroy();
+      azioni.abbandona();
+    }),
+  );
 }
 
 /** Fumetto del tutorial, in basso sopra la mano; si chiude toccandolo o con `chiudi()`. */
