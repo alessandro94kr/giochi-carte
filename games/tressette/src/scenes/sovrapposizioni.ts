@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { type Carta, SEMI, type Valore, t } from '@giochi/carte';
 import { PAGINE_REGOLE as TESTI_REGOLE, TESTI } from '../testi';
-import { COLORI, FONT_TITOLI, creaBottone, creaPannello, textureCarta } from '@giochi/carte/phaser';
+import { COLORI, FONT_TITOLI, creaBottone, creaPannello, creaPillola, textureCarta } from '@giochi/carte/phaser';
 
 const PROFONDITA_FINESTRA = 100;
 const VELO_ALFA = 0.6;
@@ -38,8 +38,11 @@ function velo(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
   return scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, VELO_ALFA).setInteractive();
 }
 
-/** Le regole in cinque pagine, con le carte disegnate. `allaFine` parte quando si chiude. */
-export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void): void {
+/**
+ * Le regole in cinque pagine, con le carte disegnate. `allaFine` parte quando si chiude;
+ * con `prova`, l'ultima pagina offre anche la mano di prova guidata.
+ */
+export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void, prova?: () => void): void {
   const { width, height } = scene.scale;
   const cx = width / 2;
   const cy = height / 2;
@@ -98,6 +101,15 @@ export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void): void {
     }
 
     const ultima = i === PAGINE_REGOLE.length - 1;
+    if (ultima && prova) {
+      const invito = creaPillola(scene, cx, cy + 230, `▶  ${t(TESTI.manoDiProva)}`, 24);
+      invito.setSize(invito.getBounds().width, 56).setInteractive({ useHandCursor: true });
+      invito.on('pointerup', () => {
+        radice.destroy();
+        prova();
+      });
+      contenuto.add(invito);
+    }
     if (i > 0) contenuto.add(creaBottone(scene, cx - 150, cy + 340, t(TESTI.indietro), () => mostra(i - 1), { larghezza: 240, altezza: 76, dimensioneTesto: 30 }));
     contenuto.add(
       creaBottone(scene, i > 0 ? cx + 150 : cx, cy + 340, t(ultima ? TESTI.siGioca : TESTI.avanti), () => (ultima ? chiudi() : mostra(i + 1)), {

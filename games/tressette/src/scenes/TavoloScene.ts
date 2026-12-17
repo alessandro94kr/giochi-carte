@@ -20,7 +20,8 @@ import { TEXTURE } from './risorse';
 import { creaTastoTondo, iconaLampadina, iconaPausa, mostraConsiglio, mostraPausa, mostraRegole } from './sovrapposizioni';
 import { stato } from './stato';
 import { pannelloFineMano, pannelloFinePartita, pannelloFineSfida } from './tavolo/finali';
-import { CONSIGLI, type Consiglio, TESTI } from '../testi';
+import { CONSIGLI, type Consiglio, GUIDA, TESTI } from '../testi';
+import { mostraGuida, pannelloFineGuida } from './tavolo/guida';
 import {
   IO,
   IA,
@@ -87,7 +88,16 @@ export interface DatiTavolo {
   incontro?: Incontro;
   /** Giorno della sfida (AAAA-MM-GG): una sola mano, mazzo uguale per tutti. */
   sfida?: string;
+  /** Mano di prova: l'avversario spiega mentre si gioca; niente record né salvataggi. */
+  guidata?: boolean;
+  /** Dove si va dopo la mano di prova (quello che il giocatore aveva scelto nel menu). */
+  poi?: DatiTavolo;
 }
+
+/** Centro verticale del riquadro della guida: sopra la mano dell'avversario, lascia liberi tavolo e promemoria. */
+const GUIDA_Y = 270;
+/** Quando si parla delle carte pescate dall'avversario, il riquadro scende per lasciarle vedere. */
+const GUIDA_Y_BASSA = 780;
 
 /** Tavolo dell'osteria: tovaglia a quadri, punteggio, mazzo, prese, avversario con le sue battute. */
 export class TavoloScene extends Phaser.Scene {
@@ -96,6 +106,10 @@ export class TavoloScene extends Phaser.Scene {
   private indiceAvversario = 0;
   private avversario = PERSONAGGI[0]!;
   private sfida: string | null = null;
+  private guidata = false;
+  private poi?: DatiTavolo;
+  /** Spiegazioni già date in questa mano di prova. */
+  private spiegati = new Set<Consiglio>();
   private rngIA: () => number = Math.random;
   private oggetti: Phaser.GameObjects.GameObject[] = [];
   private immaginiTavolo: Phaser.GameObjects.Image[] = [];
@@ -118,6 +132,9 @@ export class TavoloScene extends Phaser.Scene {
     this.indiceAvversario = dati.indiceAvversario;
     this.avversario = PERSONAGGI[dati.indiceAvversario] ?? PERSONAGGI[0]!;
     this.sfida = dati.sfida ?? null;
+    this.guidata = dati.guidata ?? false;
+    this.poi = dati.poi;
+    this.spiegati = new Set();
     this.incontro = dati.incontro ?? new Incontro(stato.progressi.obiettivo);
   }
 
@@ -132,7 +149,9 @@ export class TavoloScene extends Phaser.Scene {
     const rng = this.sfida ? creaRng(semeDelGiorno(this.sfida)) : Math.random;
     this.rngIA = this.sfida ? creaRng(semeDelGiorno(this.sfida) + 1) : Math.random;
     // La sfida del giorno si gioca sempre con le regole base, per essere uguale per tutti.
-    this.partita = new PartitaDue(rng, this.sfida ? IO : this.incontro.primo, !this.sfida && stato.progressi.accusi);
+    // Nella mano di prova si comincia sempre noi, e senza accusi.
+    const primo = this.sfida || this.guidata ? IO : this.incontro.primo;
+    this.partita = new PartitaDue(rng, primo, !this.sfida && !this.guidata && stato.progressi.accusi);
     this.oggetti = [];
     this.immaginiTavolo = [];
     this.bloccato = true;
@@ -145,16 +164,16 @@ export class TavoloScene extends Phaser.Scene {
 
     creaTastoAudio(this, AUDIO.x, AUDIO.y).setDepth(10);
     creaTastoTondo(this, PAUSA.x, PAUSA.y, iconaPausa, () => this.pausa()).setDepth(10);
-    if (!this.sfida) this.creaTastoAiuto();
+    if (!this.sfida && !this.guidata) this.creaTastoAiuto();
     suoni.avviaAmbiente();
     suoni.mischia();
     crazy.gameplayStart();
-    if (this.incontro.smazzate === 0) this.time.delayedCall(400, () => this.parla('inizio'));
+    if (this.incontro.smazzate === 0 && !this.guidata) this.time.delayedCall(400, () => this.parla('inizio'));
     void this.distribuisci();
   }
 
   private get aiuti(): boolean {
-    return stato.progressi.aiuti;
+    return this.guidata || stato.progressi.aiuti;
   }
 
   private traccia<T extends Phaser.GameObjects.GameObject>(o: T): T {
@@ -289,9 +308,11 @@ export class TavoloScene extends Phaser.Scene {
     const [mio, suo] = this.partita.terziPresi;
     this.bloccoPunteggio(56, t(TESTI.tu), mio!, 0);
     this.bloccoPunteggio(width - 56, t(this.avversario.breve), suo!, 1);
-    const centro = this.sfida
-      ? t(TESTI.sfidaBarra)
-      : t(TESTI.barraMano(this.incontro.smazzate + 1, this.incontro.totali[0], this.incontro.totali[1], this.incontro.obiettivo));
+    const centro = this.guidata
+      ? t(GUIDA.barra)
+      : this.sfida
+        ? t(TESTI.sfidaBarra)
+        : t(TESTI.barraMano(this.incontro.smazzate + 1, this.incontro.totali[0], this.incontro.totali[1], this.incontro.obiettivo));
     this.traccia(
       this.add
         .text(width / 2, BARRA_Y, centro, { fontFamily: FONT_TITOLI, fontSize: '19px', fontStyle: 'bold', color: COLORI.testoOro, align: 'center' })
@@ -325,9 +346,9 @@ export class TavoloScene extends Phaser.Scene {
   private disegnaPromemoria(width: number): void {
     this.traccia(
       this.add
-        .text(width / 2, PROMEMORIA_Y, `${t(TESTI.piuForte)}  ${t(TESTI.promemoria)}`, { fontFamily: FONT_TITOLI, fontSize: '19px', fontStyle: 'bold', color: '#5e120d' })
+        .text(width / 2, PROMEMORIA_Y, `${t(TESTI.piuForte)}  ${t(TESTI.promemoria)}`, { fontFamily: FONT_TITOLI, fontSize: '23px', fontStyle: 'bold', color: '#5e120d' })
         .setOrigin(0.5)
-        .setAlpha(0.75),
+        .setAlpha(0.85),
     );
   }
 
@@ -456,6 +477,10 @@ export class TavoloScene extends Phaser.Scene {
     this.nascoste = [];
     this.ridisegna();
     await this.mostraAccusi();
+    if (this.guidata) {
+      await this.spiega(t(GUIDA.benvenuto));
+      await this.spiega(t(GUIDA.ordine));
+    }
     this.bloccato = false;
     this.ridisegna();
     this.prossimaMossa();
@@ -563,9 +588,10 @@ export class TavoloScene extends Phaser.Scene {
     this.mostraGuadagno(vince, esito.terziPresa);
     await this.animaPescate(esito);
     this.bloccato = false;
-    if (vince === IO && esito.terziPresa > 0) this.consigliaUnaVolta('punti');
-    if (esito.pescate.length > 0) this.consigliaUnaVolta('pesca');
-    if (esito.pescate.length > 0 && p.mazzo.length === 0) this.consigliaUnaVolta('ultima');
+    this.ridisegna();
+    if (vince === IO && esito.terziPresa > 0) await this.consigliaUnaVolta('punti');
+    if (esito.pescate.length > 0) await this.consigliaUnaVolta('pesca');
+    if (esito.pescate.length > 0 && p.mazzo.length === 0) await this.consigliaUnaVolta('ultima');
     this.ridisegna();
     this.prossimaMossa();
   }
@@ -583,13 +609,33 @@ export class TavoloScene extends Phaser.Scene {
       return;
     }
     const uscita = p.tavolo[0]?.carta;
-    if (!uscita) this.consigliaUnaVolta('uscita');
-    else if (p.mani[IO]!.some((c) => c.seme === uscita.seme)) this.consigliaUnaVolta('rispondi');
-    else this.consigliaUnaVolta('liscio');
+    if (!uscita) void this.consigliaUnaVolta('uscita');
+    else if (p.mani[IO]!.some((c) => c.seme === uscita.seme)) void this.consigliaUnaVolta('rispondi');
+    else void this.consigliaUnaVolta('liscio');
   }
 
-  /** Mostra un consiglio del tutorial, se gli aiuti sono attivi e non l'ha già visto. */
-  private consigliaUnaVolta(id: Consiglio): void {
+  /** L'avversario spiega qualcosa; il tavolo resta fermo finché non si preme "Avanti". */
+  private async spiega(testo: string, y = GUIDA_Y): Promise<void> {
+    const prima = this.bloccato;
+    this.bloccato = true;
+    this.ridisegna();
+    await mostraGuida(this, this.avversario, testo, y);
+    this.bloccato = prima;
+    this.ridisegna();
+  }
+
+  /**
+   * Mostra un consiglio del tutorial, se gli aiuti sono attivi e non l'ha già visto.
+   * Nella mano di prova li dice l'avversario, tutti, e si aspetta che il giocatore li legga.
+   */
+  private async consigliaUnaVolta(id: Consiglio): Promise<void> {
+    if (this.guidata) {
+      if (this.spiegati.has(id)) return;
+      this.spiegati.add(id);
+      stato.aggiorna((x) => segnaConsiglio(x, id));
+      await this.spiega(t(CONSIGLI[id]), id === 'pesca' ? GUIDA_Y_BASSA : GUIDA_Y);
+      return;
+    }
     if (!this.aiuti || this.consiglio?.active || stato.progressi.consigliVisti.includes(id)) return;
     stato.aggiorna((x) => segnaConsiglio(x, id));
     this.consiglio = mostraConsiglio(this, CONSIGLIO.x, CONSIGLIO.y, CONSIGLIO.larghezza, t(CONSIGLI[id]));
@@ -657,6 +703,7 @@ export class TavoloScene extends Phaser.Scene {
 
   private fine(): void {
     crazy.gameplayStop();
+    if (this.guidata) return this.fineGuidata();
     if (this.sfida) return this.fineSfida(this.sfida);
     const punti = this.partita.punteggio();
     this.incontro.registraSmazzata(punti);
@@ -720,6 +767,20 @@ export class TavoloScene extends Phaser.Scene {
       novita: nuovo ? t(TESTI.nuovoAvversario(nuovo.nome)) : serie,
       rivincita: () => void this.dopoSpot(() => this.scene.restart(this.dati(new Incontro(stato.progressi.obiettivo)))),
       menu: () => void this.dopoSpot(() => this.scene.start('Avvio')),
+    });
+  }
+
+  /** Fine della mano di prova: niente pubblicità né record, solo l'invito a giocare davvero. */
+  private fineGuidata(): void {
+    const punti = this.partita.punteggio();
+    suoni.vittoria();
+    const poi = this.poi ?? { indiceAvversario: this.indiceAvversario };
+    pannelloFineGuida(this, {
+      chi: this.avversario,
+      punti,
+      obiettivo: stato.progressi.obiettivo,
+      gioca: () => this.scene.restart({ ...poi, incontro: poi.incontro ?? new Incontro(stato.progressi.obiettivo) }),
+      menu: () => this.scene.start('Avvio'),
     });
   }
 

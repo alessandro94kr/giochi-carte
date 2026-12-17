@@ -3,7 +3,7 @@
  * Import separato (`@giochi/carte/phaser`) così le regole e i test restano senza Phaser.
  */
 import type Phaser from 'phaser';
-import { CARTA_H, CARTA_W, svgCarta, svgDorso } from './grafica';
+import { CARTA_H, CARTA_W, type StileFigure, svgCarta, svgDorso } from './grafica';
 import { type Carta, creaMazzo, idCarta } from './mazzo';
 
 export const TEXTURE_DORSO = 'carta-dorso';
@@ -35,15 +35,34 @@ function rasterizza(svg: string, risoluzione: number, w = CARTA_W, h = CARTA_H):
   });
 }
 
+const PRIMA_FIGURA = 8;
+/** Stile con cui sono state disegnate le figure attuali (null = non ancora create). */
+let stileCaricato: StileFigure | null = null;
+let risoluzioneCarte = RISOLUZIONE_PREDEFINITA;
+
 /** Crea le texture delle 40 carte e del dorso (una sola volta per gioco). */
-export async function caricaTextureCarte(scene: Phaser.Scene, risoluzione = RISOLUZIONE_PREDEFINITA): Promise<void> {
-  const voci: [string, string][] = creaMazzo().map((c) => [textureCarta(c), svgCarta(c)]);
+export async function caricaTextureCarte(scene: Phaser.Scene, stile: StileFigure = 'numeri', risoluzione = RISOLUZIONE_PREDEFINITA): Promise<void> {
+  risoluzioneCarte = risoluzione;
+  stileCaricato = stile;
+  const voci: [string, string][] = creaMazzo().map((c) => [textureCarta(c), svgCarta(c, stile)]);
   voci.push([TEXTURE_DORSO, svgDorso()]);
   await Promise.all(
     voci
       .filter(([chiave]) => !scene.textures.exists(chiave))
       .map(async ([chiave, svg]) => scene.textures.addCanvas(chiave, await rasterizza(svg, risoluzione))),
   );
+}
+
+/** Ridisegna le sole figure (Fante, Cavallo, Re) se cambia lo stile, per esempio cambiando lingua. */
+export async function impostaStileFigure(scene: Phaser.Scene, stile: StileFigure): Promise<void> {
+  if (stileCaricato === null || stileCaricato === stile) return;
+  stileCaricato = stile;
+  const figure = creaMazzo().filter((c) => c.valore >= PRIMA_FIGURA);
+  const tele = await Promise.all(figure.map((c) => rasterizza(svgCarta(c, stile), risoluzioneCarte)));
+  figure.forEach((c, i) => {
+    scene.textures.remove(textureCarta(c));
+    scene.textures.addCanvas(textureCarta(c), tele[i]!);
+  });
 }
 
 /** Crea una texture da un SVG qualsiasi (ritratti, decorazioni), se non esiste già. */

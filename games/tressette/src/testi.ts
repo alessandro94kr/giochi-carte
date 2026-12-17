@@ -1,7 +1,7 @@
 /**
  * Tutti i testi dell'interfaccia del Tressette, in italiano e inglese.
  * Le scene non scrivono mai testi direttamente: li prendono da qui con `t()`.
- * Le scritte sulle carte (FANTE, CAVALLO, RE) restano in italiano: fanno parte del mazzo.
+ * Le scritte sulle carte (FANTE, CAVALLO, RE oppure JACK, KNIGHT, KING) sono nella grafica del mazzo.
  */
 import { type Seme, type Testo, type Valore } from '@giochi/carte';
 import type { Accuso } from './regole/accusi';
@@ -95,6 +95,7 @@ export const TESTI = {
   indietro: { it: 'Indietro', en: 'Back' },
   avanti: { it: 'Avanti', en: 'Next' },
   siGioca: { it: 'Si gioca!', en: 'Let’s play!' },
+  manoDiProva: { it: 'Mano di prova con Peppino', en: 'Practice hand with Peppino' },
   piuForteDebole: { it: 'più forte  ←                      →  più debole', en: 'strongest  ←                      →  weakest' },
 } as const;
 
@@ -165,3 +166,21 @@ export const CONSIGLI = {
   },
 } as const satisfies Record<string, Testo>;
 export type Consiglio = keyof typeof CONSIGLI;
+
+/** Mano di prova guidata: la prima partita, con l'avversario che spiega mentre si gioca. */
+export const GUIDA = {
+  barra: { it: 'MANO\ndi prova', en: 'PRACTICE\nhand' },
+  benvenuto: {
+    it: 'Benvenuto all’osteria! Facciamo una mano di prova: ti spiego io mentre giochi. Si gioca a prese: uno butta una carta, l’altro risponde.',
+    en: 'Welcome to the tavern! Let’s play a practice hand: I’ll explain as we go. It’s a trick-taking game: one player leads a card, the other replies.',
+  },
+  ordine: {
+    it: 'Prende la carta più forte del seme uscito per primo. Ma attento: il 3 è la più forte, poi il 2, l’Asso e il Re. L’ordine è scritto qui sopra il tavolo.',
+    en: 'The highest card of the suit led wins. But careful: the 3 is the strongest, then the 2, the Ace and the King. The order is written just above the table.',
+  },
+  fine: (mio: number, suo: number, obiettivo: number): Testo => ({
+    it: `Mano finita: tu ${mio}, io ${suo}. Una partita vera si gioca su più mani, finché qualcuno arriva a ${obiettivo} punti. Ora sai tutto: giochiamo sul serio?`,
+    en: `Hand over: you ${mio}, me ${suo}. A real match goes on over several hands until someone reaches ${obiettivo} points. Now you know it all: shall we play for real?`,
+  }),
+  titoloFine: { it: 'Pronto!', en: 'You’re ready!' },
+} as const;

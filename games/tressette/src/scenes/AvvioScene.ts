@@ -5,7 +5,7 @@ import { COLORI, FONT_TITOLI, creaBottone, creaPannello, creaPillola, creaTastoA
 import { crazy, initCrazyGames } from '@giochi/crazygames';
 import { OBIETTIVI, giornoDi, miglioreDiOggi, recordContro } from '../progressi';
 import { Incontro } from '../regole/incontro';
-import { TEXTURE, caricaRisorse } from './risorse';
+import { TEXTURE, aggiornaFigure, caricaRisorse } from './risorse';
 import { creaInterruttore, mostraRegole } from './sovrapposizioni';
 import { stato } from './stato';
 import { TESTI } from '../testi';
@@ -47,6 +47,8 @@ export class AvvioScene extends Phaser.Scene {
     crazy.loadingStop();
     crazy.seguiMuto((muto) => suoni.setMutoPiattaforma(muto));
     stato.carica();
+    // I salvataggi possono avere una lingua diversa da quella del browser.
+    await aggiornaFigure(this);
     // Si riparte dall'ultimo avversario sbloccato: è quello da battere.
     AvvioScene.scelto = stato.progressi.sbloccati - 1;
     AvvioScene.pronto = true;
@@ -77,7 +79,10 @@ export class AvvioScene extends Phaser.Scene {
       impostaLingua(prossima);
       stato.aggiorna((x) => ({ ...x, lingua: prossima }));
       aggiornaPagina();
-      this.scene.restart();
+      void (async () => {
+        await aggiornaFigure(this);
+        this.scene.restart();
+      })();
     });
   }
 
@@ -118,6 +123,12 @@ export class AvvioScene extends Phaser.Scene {
     creaBottone(this, cx + 245, 400, '›', cambia(1), { larghezza: 70, altezza: 90, dimensioneTesto: 60 });
   }
 
+  /** Mano di prova contro Peppino; poi si passa a `poi`, cioè a quello che si voleva giocare. */
+  private provaGuidata(poi: DatiTavolo): void {
+    suoni.sblocca();
+    this.scene.start('Tavolo', { indiceAvversario: 0, guidata: true, poi } satisfies DatiTavolo);
+  }
+
   private bottoni(cx: number): void {
     const p = stato.progressi;
     const indice = AvvioScene.scelto;
@@ -127,11 +138,10 @@ export class AvvioScene extends Phaser.Scene {
 
     const gioca = (dati: DatiTavolo): void => {
       suoni.sblocca();
-      const vai = (): void => void this.scene.start('Tavolo', dati);
-      // Alla primissima partita si leggono le regole.
-      if (stato.progressi.tutorialVisto) return vai();
+      if (stato.progressi.tutorialVisto) return void this.scene.start('Tavolo', dati);
+      // Alla primissima partita si gioca una mano di prova con Peppino, che spiega mentre si gioca.
       stato.aggiorna((x) => ({ ...x, tutorialVisto: true }));
-      mostraRegole(this, vai);
+      this.provaGuidata(dati);
     };
 
     if (!bloccato) {
@@ -177,7 +187,9 @@ export class AvvioScene extends Phaser.Scene {
     creaInterruttore(this, cx - colonna, 1104, larghezza, () => t(TESTI.accusi(stato.progressi.accusi)), () => {
       stato.aggiorna((x) => ({ ...x, accusi: !x.accusi }));
     });
-    creaInterruttore(this, cx + colonna, 1104, larghezza, () => t(TESTI.regole), () => mostraRegole(this));
+    creaInterruttore(this, cx + colonna, 1104, larghezza, () => t(TESTI.regole), () =>
+      mostraRegole(this, undefined, () => this.provaGuidata({ indiceAvversario: Math.min(indice, p.sbloccati - 1) })),
+    );
 
     if (p.serieMigliore > 0) {
       const serie = t(TESTI.serie(p.serie, p.serieMigliore));
