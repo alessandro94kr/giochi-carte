@@ -1,0 +1,17 @@
+{
+  "name": "giochi-carte",
+  "private": true,
+  "description": "Giochi di carte italiani per browser (Tressette, Briscola, Scopa) per CrazyGames",
+  "workspaces": ["packages/*", "games/*"],
+  "scripts": {
+    "dev": "npm run dev -w @giochi/tressette",
+    "build": "npm run build -w @giochi/tressette",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.1.0"
+  }
+}
