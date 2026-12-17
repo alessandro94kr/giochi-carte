@@ -263,13 +263,13 @@ const FIGURE: Record<number, (s: Seme) => string> = { 8: fante, 9: cavallo, 10: 
 
 function indiceAngolo(valore: Valore, seme: Seme): string {
   const p = PALETTE[seme];
-  // Il 10, a due cifre, è spostato un po' verso il centro e con le cifre accostate.
-  const dieci = valore === 10;
+  // Il 10 ha la stessa altezza degli altri numeri, ristretto in orizzontale per stare nell'angolo.
+  const stretto = valore === 10 ? 0.68 : 1;
   const testo = (x: number, y: number) =>
-    `<text x="${x}" y="${y}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="44" letter-spacing="${dieci ? -4 : 0}" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${valore}</text>`;
+    `<text transform="translate(${x} ${y}) scale(${stretto} 1)" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="44" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${valore}</text>`;
   // 6 e 9 sottolineati, per distinguerli quando la carta è capovolta.
   const sottolineato = valore === 6 || valore === 9 ? `<rect x="17" y="54" width="20" height="3" rx="1" fill="${p.principale}"/>` : '';
-  const angolo = `${testo(dieci ? 29 : 27, 50)}${sottolineato}${simbolo(seme, 27, 74, 0.48)}`;
+  const angolo = `${testo(27, 50)}${sottolineato}${simbolo(seme, 27, 74, 0.48)}`;
   return `${angolo}<g transform="rotate(180 ${CARTA_W / 2} ${CARTA_H / 2})">${angolo}</g>`;
 }
 
@@ -287,13 +287,13 @@ function corpo(c: Carta): string {
   }
   const nome = NOMI_FIGURE[c.valore]!;
   return `
-    <clipPath id="riquadro-${idCarta(c)}"><rect x="54" y="40" width="92" height="226" rx="6"/></clipPath>
-    <rect x="54" y="40" width="92" height="226" rx="6" fill="${p.tinta}"/>
+    <clipPath id="riquadro-${idCarta(c)}"><rect x="44" y="40" width="112" height="226" rx="6"/></clipPath>
+    <rect x="44" y="40" width="112" height="226" rx="6" fill="${p.tinta}"/>
     <g clip-path="url(#riquadro-${idCarta(c)})">
-      <rect x="54" y="236" width="92" height="30" fill="${p.principale}" opacity="0.18"/>
-      <g transform="translate(97 266) scale(0.84) translate(-100 -266)">${FIGURE[c.valore]!(c.seme)}</g>
+      <rect x="44" y="236" width="112" height="30" fill="${p.principale}" opacity="0.18"/>
+      ${FIGURE[c.valore]!(c.seme)}
     </g>
-    <rect x="54" y="40" width="92" height="226" rx="6" fill="none" stroke="${p.principale}" stroke-width="2.5"/>
+    <rect x="44" y="40" width="112" height="226" rx="6" fill="none" stroke="${p.principale}" stroke-width="2.5"/>
     <rect x="58" y="266" width="84" height="20" rx="4" fill="${p.principale}"/>
     <text x="100" y="281" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="13" letter-spacing="1.5" fill="#ffffff">${nome}</text>`;
 }
