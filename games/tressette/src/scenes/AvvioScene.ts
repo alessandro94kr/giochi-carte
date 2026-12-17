@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { caricaTextureCarte } from '@giochi/carte/phaser';
 import { crazy, initCrazyGames } from '@giochi/crazygames';
 
-/** Avvia l'SDK di CrazyGames (se presente) e mostra il menu iniziale. */
+/** Avvia l'SDK di CrazyGames (se presente), prepara le carte e mostra il menu iniziale. */
 export class AvvioScene extends Phaser.Scene {
   constructor() {
     super('Avvio');
@@ -11,7 +12,7 @@ export class AvvioScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const stato = this.add.text(width / 2, height / 2, 'Caricamento…', { fontSize: '36px', color: '#ffffff' }).setOrigin(0.5);
 
-    void initCrazyGames().then(() => {
+    void Promise.all([initCrazyGames(), caricaTextureCarte(this)]).then(() => {
       crazy.loadingStop();
       stato.setText('Tressette');
       stato.setFontSize(72).setY(height * 0.35);

@@ -8,7 +8,8 @@ Stack: [Phaser 4](https://phaser.io/) + TypeScript + Vite, monorepo con npm work
 
 ```
 packages/
-  carte/        mazzo da 40 carte, mescolata con seme, distribuzione (condiviso da tutti i giochi)
+  carte/        mazzo da 40 carte, mescolata con seme, distribuzione e grafica delle carte
+                (SVG originali in src/grafica.ts, texture Phaser in src/phaser.ts)
   crazygames/   involucro dell'SDK CrazyGames v3; fuori da CrazyGames le chiamate non fanno nulla
 games/
   tressette/    il gioco: regole (src/regole), IA, scene Phaser (src/scenes)
@@ -28,11 +29,12 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 
 ## Stato
 
-- Tressette a due giocatori con pesca, contro un'IA semplice. Carte disegnate con forme e testo: le immagini vere arriveranno dopo.
+- Tressette a due giocatori con pesca, contro un'IA semplice.
+- Grafica delle carte originale (stile napoletano semplificato), disegnata in SVG dal codice: nessun asset di terzi, quindi nessun problema di licenza. Le figure hanno il nome scritto (Fante, Cavallo, Re); 6 e 9 sono sottolineati.
 - SDK CrazyGames: caricamento, `gameplayStart/Stop`, `happytime` alla vittoria, pubblicità midgame su "Gioca ancora".
 
 ## Prossimi passi
 
-- Grafica delle carte (mazzo napoletano o piacentino, libero da diritti) e animazioni.
+- Animazioni delle carte (distribuzione, giocata, presa).
 - IA più forte (memoria delle carte uscite), accuso/napoletana, Tressette a 4.
 - Salvataggio statistiche con l'SDK, suoni, schermata regole.
