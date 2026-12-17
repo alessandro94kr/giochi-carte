@@ -4,6 +4,7 @@
  * Tutto è disegnato dal codice (nessun asset esterno), come le carte.
  */
 import type Phaser from 'phaser';
+import { suoni } from './suoni';
 
 export const COLORI = {
   pannoChiaro: '#2a7d52',
@@ -228,4 +229,33 @@ export function creaPillola(scene: Phaser.Scene, x: number, y: number, testo: st
   g.fillStyle(0x000000, 0.45).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   g.lineStyle(2, COLORI.oro, 0.8).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   return scene.add.container(x, y, [g, t]);
+}
+
+/** Tasto rotondo per togliere e rimettere l'audio; la scelta resta salvata. */
+export function creaTastoAudio(scene: Phaser.Scene, x: number, y: number, raggio = 28): Phaser.GameObjects.Container {
+  const g = scene.add.graphics();
+  const disegna = (): void => {
+    g.clear();
+    g.fillStyle(0x000000, 0.45).fillCircle(0, 0, raggio);
+    g.lineStyle(2, COLORI.oro, 0.8).strokeCircle(0, 0, raggio);
+    const s = raggio / 28;
+    g.fillStyle(0xfdf6e3, 1).fillRect(-14 * s, -6 * s, 8 * s, 12 * s);
+    g.fillTriangle(-6 * s, -6 * s, 4 * s, -14 * s, 4 * s, 14 * s).fillTriangle(-6 * s, -6 * s, -6 * s, 6 * s, 4 * s, 14 * s);
+    g.lineStyle(3 * s, suoni.muto ? 0xe0574b : 0xfdf6e3, 1);
+    if (suoni.muto) {
+      g.lineBetween(9 * s, -7 * s, 19 * s, 7 * s).lineBetween(9 * s, 7 * s, 19 * s, -7 * s);
+    } else {
+      g.beginPath().arc(4 * s, 0, 8 * s, -0.9, 0.9).strokePath();
+      g.beginPath().arc(4 * s, 0, 14 * s, -0.9, 0.9).strokePath();
+    }
+  };
+  disegna();
+  const tasto = scene.add.container(x, y, [g]).setSize(raggio * 2, raggio * 2);
+  tasto.setInteractive({ useHandCursor: true });
+  tasto.on('pointerup', () => {
+    suoni.sblocca();
+    suoni.setMuto(!suoni.muto);
+    disegna();
+  });
+  return tasto;
 }

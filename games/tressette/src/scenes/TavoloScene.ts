@@ -8,12 +8,15 @@ import {
   creaBottone,
   creaPannello,
   creaPillola,
+  creaTastoAudio,
+  suoni,
   textureCarta,
 } from '@giochi/carte/phaser';
 import { crazy } from '@giochi/crazygames';
 import { PartitaDue } from '../regole/partita';
 import { sceltaIA } from '../regole/ia';
 import { vincitorePresa } from '../regole/tressette';
+import { Incontro } from '../regole/incontro';
 import { TEXTURE } from './risorse';
 
 const IO = 0;
@@ -77,6 +80,7 @@ interface Punto {
 /** Tavolo dell'osteria: tovaglia a quadri, punteggio, mazzo, prese, avversario con le sue battute. */
 export class TavoloScene extends Phaser.Scene {
   private partita!: PartitaDue;
+  private incontro!: Incontro;
   private avversario = PERSONAGGI[0]!;
   private oggetti: Phaser.GameObjects.GameObject[] = [];
   private immaginiTavolo: Phaser.GameObjects.Image[] = [];
@@ -87,6 +91,10 @@ export class TavoloScene extends Phaser.Scene {
     super('Tavolo');
   }
 
+  init(dati: { incontro?: Incontro }): void {
+    this.incontro = dati.incontro ?? new Incontro();
+  }
+
   create(): void {
     const { width, height } = this.scale;
     this.add.image(width / 2, height / 2, TEXTURE.tovaglia);
@@ -94,12 +102,15 @@ export class TavoloScene extends Phaser.Scene {
     this.add.image(BICCHIERE.x, BICCHIERE.y, TEXTURE.bicchiere).setDisplaySize(104, 104);
     this.disegnaAvversario();
 
-    this.partita = new PartitaDue();
+    this.partita = new PartitaDue(Math.random, this.incontro.primo);
     this.bloccato = false;
     this.fumetto = undefined;
+    creaTastoAudio(this, 662, 142).setDepth(10);
+    suoni.avviaAmbiente();
+    suoni.mischia();
     crazy.gameplayStart();
     this.ridisegna();
-    this.time.delayedCall(400, () => this.parla('inizio'));
+    if (this.incontro.smazzate === 0) this.time.delayedCall(400, () => this.parla('inizio'));
     this.prossimaMossa();
   }
 
@@ -203,10 +214,16 @@ export class TavoloScene extends Phaser.Scene {
     this.bloccoPunteggio(width - 56, 'NONNO', suo!, 1);
     this.traccia(
       this.add
-        .text(width / 2, BARRA_Y, 'TRESSETTE', { fontFamily: FONT_TITOLI, fontSize: '24px', fontStyle: 'bold', color: COLORI.testoOro })
+        .text(width / 2, BARRA_Y, `MANO ${this.incontro.smazzate + 1}\npartita ${this.incontro.totali[0]}–${this.incontro.totali[1]} · a ${this.incontro.obiettivo}`, {
+          fontFamily: FONT_TITOLI,
+          fontSize: '19px',
+          fontStyle: 'bold',
+          color: COLORI.testoOro,
+          align: 'center',
+        })
         .setOrigin(0.5)
-        .setLetterSpacing(3)
-        .setAlpha(0.85),
+        .setLineSpacing(2)
+        .setAlpha(0.9),
     );
   }
 
@@ -282,6 +299,7 @@ export class TavoloScene extends Phaser.Scene {
 
   private giocaCarta(chi: number, c: Carta, origine: Punto): void {
     if (this.bloccato) return;
+    suoni.carta();
     const p = this.partita;
     if (p.tavolo.length === 0) {
       p.gioca(chi, c);
@@ -301,6 +319,7 @@ export class TavoloScene extends Phaser.Scene {
     const meta = MUCCHIO[vince]!;
     this.time.delayedCall(T_PAUSA_PRESA, () => {
       this.parla(vince === IA ? 'prende' : 'perdePresa', PROBABILITA_BATTUTA);
+      suoni.presa();
       this.tweens.add({
         targets: this.immaginiTavolo,
         x: meta.x,
@@ -336,12 +355,48 @@ export class TavoloScene extends Phaser.Scene {
 
   private fine(): void {
     crazy.gameplayStop();
-    const [mio, suo] = this.partita.punteggio();
-    if (mio > suo) crazy.happytime();
+    const punti = this.partita.punteggio();
+    this.incontro.registraSmazzata(punti);
+    const vincitore = this.incontro.vincitore;
+    if (vincitore === null) this.fineMano(punti);
+    else this.finePartita(vincitore);
+  }
+
+  /** Riepilogo di fine smazzata: punti della mano e totale della partita. */
+  private fineMano([mio, suo]: readonly [number, number]): void {
     const { width, height } = this.scale;
     const cy = height / 2 + 20;
-    const { testo: esito, colore: coloreEsito } = ESITI[Math.sign(mio - suo)]!;
-    const frase = battuta(this.avversario, mio > suo ? 'perde' : 'vince').it;
+    this.parla(mio >= suo ? 'perdePresa' : 'prende');
+    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.45).setInteractive();
+    creaPannello(this, width / 2, cy, 560, 480);
+    const titolo = { fontFamily: FONT_TITOLI, fontSize: '48px', fontStyle: 'bold', color: '#8e1f1f' };
+    this.add.text(width / 2, cy - 170, `Fine mano ${this.incontro.smazzate}`, titolo).setOrigin(0.5);
+    const riga = { fontFamily: FONT_TITOLI, fontSize: '30px', color: '#2b1d12' };
+    const forte = { ...riga, fontStyle: 'bold' };
+    this.add.text(width / 2 - 200, cy - 90, 'Questa mano', riga).setOrigin(0, 0.5);
+    this.add.text(width / 2 + 200, cy - 90, `${mio} – ${suo}`, forte).setOrigin(1, 0.5);
+    const [a, b] = this.incontro.totali;
+    this.add.text(width / 2 - 200, cy - 30, 'Partita', riga).setOrigin(0, 0.5);
+    this.add.text(width / 2 + 200, cy - 30, `${a} – ${b}`, { ...forte, fontSize: '40px', color: '#8e1f1f' }).setOrigin(1, 0.5);
+    this.add
+      .text(width / 2, cy + 40, `Si vince a ${this.incontro.obiettivo} punti`, { ...riga, fontSize: '24px', fontStyle: 'italic', color: '#6b4206' })
+      .setOrigin(0.5);
+    creaBottone(this, width / 2, cy + 140, 'Prossima mano', () => this.scene.restart({ incontro: this.incontro }), { larghezza: 360 });
+  }
+
+  private finePartita(vincitore: number): void {
+    const hoVinto = vincitore === IO;
+    if (hoVinto) {
+      crazy.happytime();
+      suoni.vittoria();
+    } else {
+      suoni.sconfitta();
+    }
+    const [mio, suo] = this.incontro.totali;
+    const { width, height } = this.scale;
+    const cy = height / 2 + 20;
+    const { testo: esito, colore: coloreEsito } = ESITI[hoVinto ? 1 : -1]!;
+    const frase = battuta(this.avversario, hoVinto ? 'perde' : 'vince').it;
 
     this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.55).setInteractive();
     creaPannello(this, width / 2, cy, 580, 600);
@@ -367,14 +422,14 @@ export class TavoloScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    creaBottone(this, width / 2, cy + 200, 'Gioca ancora', async () => {
-      // Pubblicità tra una partita e l'altra (mai durante la mano).
+    creaBottone(this, width / 2, cy + 200, 'Nuova partita', async () => {
+      // Pubblicità tra una partita e l'altra (mai durante il gioco).
       await crazy.midgameAd(
-        () => this.sound.setMute(true),
-        () => this.sound.setMute(false),
+        () => suoni.sospendi(true),
+        () => suoni.sospendi(false),
       );
-      this.scene.restart();
-    });
+      this.scene.restart({ incontro: new Incontro() });
+    }, { larghezza: 360 });
   }
 }
 

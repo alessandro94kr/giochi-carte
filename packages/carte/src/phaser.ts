@@ -53,3 +53,4 @@ export async function caricaSvg(scene: Phaser.Scene, chiave: string, svg: string
 }
 
 export * from './interfaccia';
+export * from './suoni';

@@ -1,7 +1,7 @@
 /* eslint-disable ts-patterns/no-magic-numbers -- coordinate di impaginazione della schermata (720×1280): dati grafici, non logica */
 import Phaser from 'phaser';
 import { PERSONAGGI, type Seme, ventaglio } from '@giochi/carte';
-import { COLORI, FONT_TITOLI, creaBottone, creaPannello, textureCarta } from '@giochi/carte/phaser';
+import { COLORI, FONT_TITOLI, creaBottone, creaPannello, creaTastoAudio, suoni, textureCarta } from '@giochi/carte/phaser';
 import { crazy, initCrazyGames } from '@giochi/crazygames';
 import { TEXTURE, caricaRisorse } from './risorse';
 
@@ -69,6 +69,10 @@ export class AvvioScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setShadow(2, 2, 'rgba(0,0,0,0.7)', 4);
 
-    creaBottone(this, width / 2, 1030, 'Gioca', () => this.scene.start('Tavolo'));
+    creaBottone(this, width / 2, 1030, 'Gioca', () => {
+      suoni.sblocca();
+      this.scene.start('Tavolo');
+    });
+    creaTastoAudio(this, 662, 62);
   }
 }
