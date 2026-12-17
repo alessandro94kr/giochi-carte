@@ -11,13 +11,13 @@ import {
   textureCarta,
 } from '@giochi/carte/phaser';
 import { crazy } from '@giochi/crazygames';
-import { type EsitoGiocata, type Giocata, PartitaDue } from '../regole/partita';
+import { type EsitoGiocata, type Giocata, type Istantanea, PartitaDue } from '../regole/partita';
 import { sceltaIA } from '../regole/ia';
 import { forza, vincitorePresa } from '../regole/tressette';
 import { Incontro } from '../regole/incontro';
 import { giornoDi, registraPartita, registraSfida, segnaConsiglio, semeDelGiorno } from '../progressi';
 import { TEXTURE } from './risorse';
-import { creaTastoTondo, iconaLampadina, iconaPausa, mostraConsiglio, mostraPausa, mostraRegole } from './sovrapposizioni';
+import { creaTastoTondo, iconaAnnulla, iconaLampadina, iconaPausa, mostraConsiglio, mostraPausa, mostraRegole } from './sovrapposizioni';
 import { stato } from './stato';
 import { pannelloFineMano, pannelloFinePartita, pannelloFineSfida } from './tavolo/finali';
 import { CONSIGLI, type Consiglio, GUIDA, TESTI } from '../testi';
@@ -54,6 +54,8 @@ import {
   AUDIO,
   PAUSA,
   AIUTO,
+  ANNULLA,
+  ALFA_TASTO_SPENTO,
   CONSIGLIO,
   SOLLEVA_GIOCABILE,
   SOLLEVA_SOPRA,
@@ -123,6 +125,13 @@ export class TavoloScene extends Phaser.Scene {
   private selezionata: Carta | null = null;
   private suggerita: Carta | null = null;
   private dueTocchi = false;
+  /** Stato prima della mia ultima carta: il tasto "Annulla" ci riporta lì. */
+  private primaDellaMossa: Istantanea | null = null;
+  /** Aiuto e Annulla si usano una volta per mano, così la partita resta una sfida. */
+  private aiutoUsato = false;
+  private annullato = false;
+  private tastoAiuto?: Phaser.GameObjects.Container;
+  private tastoAnnulla?: Phaser.GameObjects.Container;
 
   constructor() {
     super('Tavolo');
@@ -161,10 +170,15 @@ export class TavoloScene extends Phaser.Scene {
     this.selezionata = null;
     this.suggerita = null;
     this.dueTocchi = crazy.dispositivo !== 'desktop';
+    this.primaDellaMossa = null;
+    this.aiutoUsato = false;
+    this.annullato = false;
+    this.tastoAiuto = undefined;
+    this.tastoAnnulla = undefined;
 
     creaTastoAudio(this, AUDIO.x, AUDIO.y).setDepth(10);
     creaTastoTondo(this, PAUSA.x, PAUSA.y, iconaPausa, () => this.pausa()).setDepth(10);
-    if (!this.sfida && !this.guidata) this.creaTastoAiuto();
+    if (!this.sfida && !this.guidata) this.creaTastiAiuto();
     suoni.avviaAmbiente();
     suoni.mischia();
     crazy.gameplayStart();
@@ -257,6 +271,7 @@ export class TavoloScene extends Phaser.Scene {
     if (!this.consiglio?.active) this.disegnaTurno(width);
     this.disegnaMano();
     if (this.fumetto) this.children.bringToTop(this.fumetto);
+    this.aggiornaTasti();
   }
 
   private disegnaAvversario(): void {
@@ -346,7 +361,7 @@ export class TavoloScene extends Phaser.Scene {
   private disegnaPromemoria(width: number): void {
     this.traccia(
       this.add
-        .text(width / 2, PROMEMORIA_Y, `${t(TESTI.piuForte)}  ${t(TESTI.promemoria)}`, { fontFamily: FONT_TITOLI, fontSize: '23px', fontStyle: 'bold', color: '#5e120d' })
+        .text(width / 2 - 24, PROMEMORIA_Y, `${t(TESTI.piuForte)}  ${t(TESTI.promemoria)}`, { fontFamily: FONT_TITOLI, fontSize: '21px', fontStyle: 'bold', color: '#5e120d' })
         .setOrigin(0.5)
         .setAlpha(0.85),
     );
@@ -544,6 +559,7 @@ export class TavoloScene extends Phaser.Scene {
   private giocaCarta(chi: number, c: Carta, origine: Punto): void {
     if (this.bloccato || this.inPausa) return;
     if (chi === IO) {
+      this.primaDellaMossa = this.partita.istantanea();
       this.consiglio?.destroy();
       this.selezionata = null;
       this.suggerita = null;
@@ -674,19 +690,42 @@ export class TavoloScene extends Phaser.Scene {
     crazy.gameplayStart();
   }
 
-  /** Lampadina: guardando uno spot facoltativo si vede la carta che giocherebbe il campione. */
-  private creaTastoAiuto(): void {
-    creaTastoTondo(this, AIUTO.x, AIUTO.y, iconaLampadina, () => void this.suggerisci(), 32).setDepth(10);
-    this.add
-      .text(AIUTO.x, AIUTO.y + 44, t(TESTI.aiuto), { fontFamily: FONT_TITOLI, fontSize: '18px', fontStyle: 'bold', color: COLORI.testoChiaro })
-      .setOrigin(0.5)
-      .setShadow(1, 1, 'rgba(0,0,0,0.8)', 3)
-      .setDepth(10);
+  /**
+   * Lampadina e Annulla, ognuno in cambio di uno spot facoltativo e una volta per mano:
+   * la lampadina mostra la carta che giocherebbe il campione, Annulla riprende l'ultima carta giocata.
+   */
+  private creaTastiAiuto(): void {
+    const tasto = (pos: Punto, icona: typeof iconaLampadina, etichetta: string, azione: () => void): Phaser.GameObjects.Container => {
+      const testo = this.add
+        .text(0, 44, etichetta, { fontFamily: FONT_TITOLI, fontSize: '18px', fontStyle: 'bold', color: COLORI.testoChiaro })
+        .setOrigin(0.5)
+        .setShadow(1, 1, 'rgba(0,0,0,0.8)', 3);
+      const tondo = creaTastoTondo(this, 0, 0, icona, azione, 32);
+      return this.add.container(pos.x, pos.y, [tondo, testo]).setDepth(10);
+    };
+    this.tastoAiuto = tasto(AIUTO, iconaLampadina, t(TESTI.aiuto), () => void this.suggerisci());
+    this.tastoAnnulla = tasto(ANNULLA, iconaAnnulla, t(TESTI.annulla), () => void this.annulla());
+    this.aggiornaTasti();
   }
 
-  private async suggerisci(): Promise<void> {
+  private get puoAnnullare(): boolean {
+    return !this.annullato && this.primaDellaMossa !== null;
+  }
+
+  /** I tasti già usati (o Annulla prima di aver giocato) restano visibili ma spenti. */
+  private aggiornaTasti(): void {
+    this.tastoAiuto?.setAlpha(this.aiutoUsato ? ALFA_TASTO_SPENTO : 1);
+    this.tastoAnnulla?.setAlpha(this.puoAnnullare ? 1 : ALFA_TASTO_SPENTO);
+  }
+
+  /** Si può chiedere uno spot solo a tavolo fermo, quando tocca a me. */
+  private get tavoloFermo(): boolean {
     const p = this.partita;
-    if (this.bloccato || this.inPausa || p.turno !== IO || p.finita) return;
+    return !this.bloccato && !this.inPausa && p.turno === IO && !p.finita;
+  }
+
+  /** Mette in pausa gioco e audio durante uno spot premiato; dice se il premio va dato. */
+  private async spotPremiato(): Promise<boolean> {
     this.bloccato = true;
     crazy.gameplayStop();
     const premio = await crazy.rewardedAd(
@@ -695,7 +734,31 @@ export class TavoloScene extends Phaser.Scene {
     );
     crazy.gameplayStart();
     this.bloccato = false;
-    if (premio) this.suggerita = sceltaIA(p, IO, LIVELLO_SUGGERIMENTI);
+    return premio;
+  }
+
+  /** Riporta il tavolo a prima della mia ultima carta (e di tutto quello che è successo dopo). */
+  private async annulla(): Promise<void> {
+    const foto = this.primaDellaMossa;
+    if (!this.puoAnnullare || !foto || !this.tavoloFermo) return;
+    if (!(await this.spotPremiato())) return;
+    this.partita.ripristina(foto);
+    this.annullato = true;
+    this.primaDellaMossa = null;
+    this.selezionata = null;
+    this.suggerita = null;
+    this.consiglio?.destroy();
+    this.fumetto?.destroy();
+    this.ridisegna();
+  }
+
+  private async suggerisci(): Promise<void> {
+    const p = this.partita;
+    if (this.aiutoUsato || !this.tavoloFermo) return;
+    if (await this.spotPremiato()) {
+      this.aiutoUsato = true;
+      this.suggerita = sceltaIA(p, IO, LIVELLO_SUGGERIMENTI);
+    }
     this.ridisegna();
   }
 

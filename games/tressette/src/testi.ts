@@ -56,6 +56,7 @@ export const TESTI = {
   toccaATe: { it: 'Tocca a te', en: 'Your turn' },
   rispondi: { it: 'Rispondi', en: 'Your reply' },
   aiuto: { it: 'Aiuto', en: 'Hint' },
+  annulla: { it: 'Annulla', en: 'Undo' },
   fineMano: (n: number): Testo => ({ it: `Fine mano ${n}`, en: `End of hand ${n}` }),
   questaMano: { it: 'Questa mano', en: 'This hand' },
   partita: { it: 'Partita', en: 'Match' },

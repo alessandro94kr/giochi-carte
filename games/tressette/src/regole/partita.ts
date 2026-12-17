@@ -30,6 +30,25 @@ export interface EsitoGiocata {
   pescate: Pescata[];
 }
 
+/** Copia di tutto ciò che cambia durante la smazzata, per poter annullare una mossa. */
+export interface Istantanea {
+  mani: Carta[][];
+  mazzo: Carta[];
+  terziPresi: number[];
+  carteVinte: number[];
+  uscite: Carta[];
+  scoperte: Carta[][];
+  semiMancanti: Seme[][];
+  tavolo: Giocata[];
+  turno: number;
+  ultimaPresaDi: number | null;
+}
+
+/** Sostituisce il contenuto di un array senza cambiarne l'identità (i campi sono readonly). */
+function rimpiazza<T>(destinazione: T[], sorgente: readonly T[]): void {
+  destinazione.splice(0, destinazione.length, ...sorgente);
+}
+
 export class PartitaDue {
   readonly mani: Carta[][];
   readonly mazzo: Carta[];
@@ -101,6 +120,39 @@ export class PartitaDue {
     if (this.mani.every((m) => m.length === 0)) terziPresa += TERZI_ULTIMA_PRESA;
     this.terziPresi[vince]! += terziPresa;
     return { presaDi: vince, terziPresa, pescate };
+  }
+
+  /** Fotografia dello stato attuale; le carte sono oggetti immutabili, basta copiare gli elenchi. */
+  istantanea(): Istantanea {
+    return {
+      mani: this.mani.map((m) => [...m]),
+      mazzo: [...this.mazzo],
+      terziPresi: [...this.terziPresi],
+      carteVinte: [...this.carteVinte],
+      uscite: [...this.uscite],
+      scoperte: this.scoperte.map((m) => [...m]),
+      semiMancanti: this.semiMancanti.map((x) => [...x]),
+      tavolo: this.tavolo.map((g) => ({ ...g })),
+      turno: this.turno,
+      ultimaPresaDi: this.ultimaPresaDi,
+    };
+  }
+
+  /** Torna allo stato di un'istantanea presa prima (per il tasto "Annulla"). */
+  ripristina(i: Istantanea): void {
+    this.mani.forEach((m, g) => rimpiazza(m, i.mani[g]!));
+    rimpiazza(this.mazzo, i.mazzo);
+    rimpiazza(this.terziPresi, i.terziPresi);
+    rimpiazza(this.carteVinte, i.carteVinte);
+    rimpiazza(this.uscite, i.uscite);
+    this.scoperte.forEach((m, g) => rimpiazza(m, i.scoperte[g]!));
+    this.semiMancanti.forEach((x, g) => {
+      x.clear();
+      i.semiMancanti[g]!.forEach((seme) => x.add(seme));
+    });
+    this.tavolo = i.tavolo.map((g) => ({ ...g }));
+    this.turno = i.turno;
+    this.ultimaPresaDi = i.ultimaPresaDi;
   }
 
   /** Punti della smazzata: prese (in punti interi) più gli eventuali accusi. */

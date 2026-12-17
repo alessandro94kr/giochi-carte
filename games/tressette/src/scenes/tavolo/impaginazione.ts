@@ -32,11 +32,14 @@ export const MANO_RAGGIO = 850;
 export const MANO_PASSO = 3.6;
 export const MAZZO = { x: 92, y: 560 };
 export const MUCCHIO: Record<number, { x: number; y: number }> = { [IO]: { x: 640, y: 830 }, [IA]: { x: 640, y: 390 } };
-export const TAZZINA = { x: 88, y: 760 };
+export const TAZZINA = { x: 640, y: 718 };
 export const BICCHIERE = { x: 640, y: 610 };
 export const AUDIO = { x: 662, y: 142 };
 export const PAUSA = { x: 662, y: 214 };
 export const AIUTO = { x: 70, y: 900 };
+export const ANNULLA = { x: 70, y: 790 };
+/** Aiuto e Annulla già usati in questa mano: il tasto resta visibile ma spento. */
+export const ALFA_TASTO_SPENTO = 0.35;
 /** Fumetto dei consigli: lascia liberi il mio mucchio a destra. */
 export const CONSIGLIO = { x: 335, y: 800, larghezza: 540 };
 

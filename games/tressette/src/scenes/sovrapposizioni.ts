@@ -194,6 +194,13 @@ export function iconaLampadina(g: Phaser.GameObjects.Graphics, r: number): void 
   g.lineStyle(2 * s, 0xfdf6e3, 1).lineBetween(-16 * s, -12 * s, -21 * s, -16 * s).lineBetween(16 * s, -12 * s, 21 * s, -16 * s).lineBetween(0, -19 * s, 0, -24 * s);
 }
 
+/** Freccia che torna indietro (↶), per il tasto "Annulla". */
+export function iconaAnnulla(g: Phaser.GameObjects.Graphics, r: number): void {
+  const s = r / 28;
+  g.lineStyle(4 * s, 0xfdf6e3, 1).beginPath().arc(2 * s, 5 * s, 11 * s, 0, Math.PI, true).strokePath();
+  g.fillStyle(0xfdf6e3, 1).fillTriangle(-16 * s, 2 * s, -2 * s, 2 * s, -9 * s, 13 * s);
+}
+
 /** Pillola cliccabile a larghezza fissa (interruttori del menu): il testo si aggiorna dopo ogni tocco. */
 export function creaInterruttore(
   scene: Phaser.Scene,
