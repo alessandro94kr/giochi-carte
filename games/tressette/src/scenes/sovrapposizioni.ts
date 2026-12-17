@@ -7,6 +7,8 @@ import Phaser from 'phaser';
 import { type Carta, SEMI, type Valore, t } from '@giochi/carte';
 import { PAGINE_REGOLE as TESTI_REGOLE, TESTI } from '../testi';
 import { COLORI, FONT_TITOLI, creaBottone, creaPannello, creaPillola, textureCarta } from '@giochi/carte/phaser';
+import { type Oggetto } from '../collezione';
+import { textureOggetto } from './decorazioni';
 
 const PROFONDITA_FINESTRA = 100;
 const VELO_ALFA = 0.6;
@@ -228,4 +230,45 @@ export function creaInterruttore(
     disegna();
   });
   return c;
+}
+
+const PROFONDITA_ANNUNCIO = 200;
+const ANNUNCIO_Y = 96;
+const T_ANNUNCIO = 3600;
+
+/**
+ * Annuncia in alto gli oggetti appena sbloccati, uno dopo l'altro, sopra a qualsiasi pannello.
+ * Toccandolo si chiude prima.
+ */
+export function annunciaSbloccati(scene: Phaser.Scene, oggetti: readonly Oggetto[]): void {
+  const [primo, ...altri] = oggetti;
+  if (!primo) return;
+  const cx = scene.scale.width / 2;
+  const w = 600;
+  const h = 112;
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.35).fillRoundedRect(-w / 2 + 4, -h / 2 + 6, w, h, 20);
+  g.fillStyle(0xfff6d8, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+  g.lineStyle(4, COLORI.oro, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+  const immagine = scene.add.image(-w / 2 + 62, 0, textureOggetto(primo)).setDisplaySize(primo.categoria === 'dorso' ? 56 : 88, 88);
+  const titolo = scene.add.text(-w / 2 + 125, -20, t(TESTI.sbloccato), { fontFamily: FONT_TITOLI, fontSize: '22px', fontStyle: 'italic', color: '#6b4206' }).setOrigin(0, 0.5);
+  const nome = scene.add.text(-w / 2 + 125, 16, t(primo.nome), { fontFamily: FONT_TITOLI, fontSize: '32px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0, 0.5);
+  const c = scene.add.container(cx, -h, [g, immagine, titolo, nome]).setDepth(PROFONDITA_ANNUNCIO).setSize(w, h);
+  let chiuso = false;
+  const chiudi = (): void => {
+    if (chiuso) return;
+    chiuso = true;
+    scene.tweens.add({
+      targets: c,
+      y: -h,
+      duration: 250,
+      onComplete: () => {
+        c.destroy();
+        annunciaSbloccati(scene, altri);
+      },
+    });
+  };
+  c.setInteractive({ useHandCursor: true }).on('pointerup', chiudi);
+  scene.tweens.add({ targets: c, y: ANNUNCIO_Y, duration: 350, ease: 'Back.easeOut' });
+  scene.time.delayedCall(T_ANNUNCIO, chiudi);
 }

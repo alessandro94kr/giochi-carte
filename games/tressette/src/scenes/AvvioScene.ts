@@ -7,6 +7,9 @@ import { OBIETTIVI, giornoDi, miglioreDiOggi, recordContro } from '../progressi'
 import { Incontro } from '../regole/incontro';
 import { TEXTURE, caricaRisorse } from './risorse';
 import { creaInterruttore, mostraRegole } from './sovrapposizioni';
+import { OGGETTI, quantiPosseduti } from '../collezione';
+import { textureScelta, textureTovaglia } from './decorazioni';
+import { mostraOsteria } from './finestraOsteria';
 import { stato } from './stato';
 import { TESTI } from '../testi';
 import { aggiornaPagina } from '../pagina';
@@ -57,9 +60,10 @@ export class AvvioScene extends Phaser.Scene {
   private menu(): void {
     const { width, height } = this.scale;
     const cx = width / 2;
-    this.add.image(cx, height / 2, TEXTURE.tovaglia);
-    this.add.image(620, 1190, TEXTURE.tazzina).setDisplaySize(120, 120).setAngle(20);
-    this.add.image(100, 1200, TEXTURE.bicchiere).setDisplaySize(110, 110);
+    const p = stato.progressi;
+    this.add.image(cx, height / 2, textureTovaglia(this, p));
+    this.add.image(645, 1212, textureScelta(p, 'mangiare')).setDisplaySize(104, 104).setAngle(20);
+    this.add.image(76, 1214, textureScelta(p, 'bere')).setDisplaySize(100, 100);
 
     // Insegna dell'osteria.
     creaPannello(this, cx, 165, 600, 210);
@@ -172,24 +176,33 @@ export class AvvioScene extends Phaser.Scene {
     // Opzioni, su due righe.
     const colonna = 135;
     const larghezza = 250;
-    creaInterruttore(this, cx - colonna, 1040, larghezza, () => t(TESTI.aPunti(stato.progressi.obiettivo)), () => {
+    creaInterruttore(this, cx - colonna, 1028, larghezza, () => t(TESTI.aPunti(stato.progressi.obiettivo)), () => {
       const i = OBIETTIVI.indexOf(stato.progressi.obiettivo);
       stato.aggiorna((x) => ({ ...x, obiettivo: OBIETTIVI[(i + 1) % OBIETTIVI.length]! }));
     });
-    creaInterruttore(this, cx + colonna, 1040, larghezza, () => t(TESTI.aiuti(stato.progressi.aiuti)), () => {
+    creaInterruttore(this, cx + colonna, 1028, larghezza, () => t(TESTI.aiuti(stato.progressi.aiuti)), () => {
       stato.aggiorna((x) => ({ ...x, aiuti: !x.aiuti }));
     });
-    creaInterruttore(this, cx - colonna, 1104, larghezza, () => t(TESTI.accusi(stato.progressi.accusi)), () => {
+    creaInterruttore(this, cx - colonna, 1088, larghezza, () => t(TESTI.accusi(stato.progressi.accusi)), () => {
       stato.aggiorna((x) => ({ ...x, accusi: !x.accusi }));
     });
-    creaInterruttore(this, cx + colonna, 1104, larghezza, () => t(TESTI.regole), () =>
+    creaInterruttore(this, cx + colonna, 1088, larghezza, () => t(TESTI.regole), () =>
       mostraRegole(this, undefined, () => this.provaGuidata({ indiceAvversario: Math.min(indice, p.sbloccati - 1) })),
     );
+
+    // La tua osteria: tovaglie, carte e cose sul tavolo da sbloccare.
+    creaInterruttore(this, cx, 1150, 440, () => t(TESTI.osteria(quantiPosseduti(stato.progressi), OGGETTI.length)), () =>
+      mostraOsteria(this, () => this.scene.restart()),
+    );
+    if (p.novitaCollezione) {
+      const nuovo = creaPillola(this, cx + 196, 1122, t(TESTI.nuovo), 16);
+      this.tweens.add({ targets: nuovo, scale: 1.12, duration: 600, yoyo: true, repeat: -1 });
+    }
 
     if (p.serieMigliore > 0) {
       const serie = t(TESTI.serie(p.serie, p.serieMigliore));
       this.add
-        .text(cx, 1166, serie, { fontFamily: FONT_TITOLI, fontSize: '22px', fontStyle: 'bold', color: COLORI.testoChiaro })
+        .text(cx, 1212, serie, { fontFamily: FONT_TITOLI, fontSize: '22px', fontStyle: 'bold', color: COLORI.testoChiaro })
         .setOrigin(0.5)
         .setShadow(2, 2, 'rgba(0,0,0,0.7)', 4);
     }

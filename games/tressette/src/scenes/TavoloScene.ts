@@ -4,7 +4,6 @@ import { type Carta, type Momento, PERSONAGGI, battuta, creaRng, stessaCarta, t,
 import {
   COLORI,
   FONT_TITOLI,
-  TEXTURE_DORSO,
   creaPillola,
   creaTastoAudio,
   suoni,
@@ -17,7 +16,9 @@ import { forza, vincitorePresa } from '../regole/tressette';
 import { Incontro } from '../regole/incontro';
 import { giornoDi, registraPartita, registraSfida, segnaConsiglio, semeDelGiorno } from '../progressi';
 import { TEXTURE } from './risorse';
-import { creaTastoTondo, iconaAnnulla, iconaLampadina, iconaPausa, mostraConsiglio, mostraPausa, mostraRegole } from './sovrapposizioni';
+import { nuoviOggetti } from '../collezione';
+import { textureScelta, textureTovaglia } from './decorazioni';
+import { annunciaSbloccati, creaTastoTondo, iconaAnnulla, iconaLampadina, iconaPausa, mostraConsiglio, mostraPausa, mostraRegole } from './sovrapposizioni';
 import { stato } from './stato';
 import { pannelloFineMano, pannelloFinePartita, pannelloFineSfida } from './tavolo/finali';
 import { CONSIGLI, type Consiglio, GUIDA, TESTI } from '../testi';
@@ -137,6 +138,9 @@ export class TavoloScene extends Phaser.Scene {
     super('Tavolo');
   }
 
+  /** Texture del dorso scelto nella collezione. */
+  private dorso = '';
+
   init(dati: DatiTavolo): void {
     this.indiceAvversario = dati.indiceAvversario;
     this.avversario = PERSONAGGI[dati.indiceAvversario] ?? PERSONAGGI[0]!;
@@ -149,9 +153,11 @@ export class TavoloScene extends Phaser.Scene {
 
   create(): void {
     const { width, height } = this.scale;
-    this.add.image(width / 2, height / 2, TEXTURE.tovaglia);
-    this.add.image(TAZZINA.x, TAZZINA.y, TEXTURE.tazzina).setDisplaySize(110, 110).setAngle(-12);
-    this.add.image(BICCHIERE.x, BICCHIERE.y, TEXTURE.bicchiere).setDisplaySize(104, 104);
+    const p = stato.progressi;
+    this.dorso = textureScelta(p, 'dorso');
+    this.add.image(width / 2, height / 2, textureTovaglia(this, p));
+    this.add.image(TAZZINA.x, TAZZINA.y, textureScelta(p, 'mangiare')).setDisplaySize(110, 110).setAngle(-12);
+    this.add.image(BICCHIERE.x, BICCHIERE.y, textureScelta(p, 'bere')).setDisplaySize(104, 104);
     this.disegnaAvversario();
 
     // La sfida del giorno usa lo stesso mazzo per tutti e un'IA senza caso.
@@ -198,7 +204,7 @@ export class TavoloScene extends Phaser.Scene {
   /** Carta con la sua ombra; l'ombra segue la carta se questa si muove. */
   private disegnaCarta(c: Carta | null, x: number, y: number, w = W_CARTA, h = H_CARTA): Phaser.GameObjects.Image {
     const ombra = this.traccia(this.add.rectangle(x + OMBRA.dx, y + OMBRA.dy, w * 0.96, h * 0.97, 0x000000, OMBRA.alfa));
-    const img = this.traccia(this.add.image(x, y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(w, h));
+    const img = this.traccia(this.add.image(x, y, c ? textureCarta(c) : this.dorso).setDisplaySize(w, h));
     const segui = (): void => {
       ombra.setPosition(img.x + OMBRA.dx, img.y + OMBRA.dy).setAngle(img.angle).setVisible(img.visible);
       ombra.setDisplaySize(img.displayWidth * 0.96, img.displayHeight * 0.97);
@@ -457,7 +463,7 @@ export class TavoloScene extends Phaser.Scene {
   /** Carta "fantasma" che vola dal mazzo a destinazione; scoperta se la si vede. */
   private volo(c: Carta | null, verso: Punto, w: number, h: number, ritardo: number, durata: number): Promise<void> {
     return new Promise((resolve) => {
-      const img = this.add.image(MAZZO.x, MAZZO.y, c ? textureCarta(c) : TEXTURE_DORSO).setDisplaySize(W_PICCOLA, H_PICCOLA).setAngle(-4).setDepth(5);
+      const img = this.add.image(MAZZO.x, MAZZO.y, c ? textureCarta(c) : this.dorso).setDisplaySize(W_PICCOLA, H_PICCOLA).setAngle(-4).setDepth(5);
       this.tweens.add({
         targets: img,
         x: verso.x,
@@ -817,8 +823,10 @@ export class TavoloScene extends Phaser.Scene {
     } else {
       suoni.sconfitta();
     }
-    const primaSbloccati = stato.progressi.sbloccati;
+    const prima = stato.progressi;
+    const primaSbloccati = prima.sbloccati;
     const dopo = stato.aggiorna((x) => registraPartita(x, this.indiceAvversario, this.avversario.id, hoVinto, PERSONAGGI.length));
+    annunciaSbloccati(this, nuoviOggetti(prima, dopo));
     const nuovo = dopo.sbloccati > primaSbloccati ? PERSONAGGI[dopo.sbloccati - 1] : undefined;
 
     const serie = hoVinto && dopo.serie > 1 ? t(TESTI.vittorieDiFila(dopo.serie)) : '';
@@ -850,7 +858,9 @@ export class TavoloScene extends Phaser.Scene {
   /** Fine della sfida del giorno: punti fatti, migliore di oggi e giorni di fila. */
   private fineSfida(giorno: string): void {
     const [mio, suo] = this.partita.punteggio();
+    const prima = stato.progressi;
     const dopo = stato.aggiorna((x) => registraSfida(x, giorno, mio));
+    annunciaSbloccati(this, nuoviOggetti(prima, dopo));
     if (mio > suo) {
       crazy.happytime();
       suoni.vittoria();
