@@ -263,8 +263,10 @@ const FIGURE: Record<number, (s: Seme) => string> = { 8: fante, 9: cavallo, 10: 
 
 function indiceAngolo(valore: Valore, seme: Seme): string {
   const p = PALETTE[seme];
+  // Il 10 ha la stessa altezza degli altri numeri, ristretto in orizzontale per stare nell'angolo.
+  const stretto = valore === 10 ? 0.68 : 1;
   const testo = (x: number, y: number) =>
-    `<text x="${x}" y="${y}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="${valore === 10 ? 33 : 44}" letter-spacing="${valore === 10 ? -2.5 : 0}" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${valore}</text>`;
+    `<text transform="translate(${x} ${y}) scale(${stretto} 1)" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="44" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${valore}</text>`;
   // 6 e 9 sottolineati, per distinguerli quando la carta è capovolta.
   const sottolineato = valore === 6 || valore === 9 ? `<rect x="17" y="54" width="20" height="3" rx="1" fill="${p.principale}"/>` : '';
   const angolo = `${testo(27, 50)}${sottolineato}${simbolo(seme, 27, 74, 0.48)}`;
