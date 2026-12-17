@@ -3,6 +3,7 @@
  * Logica pura su un archivio con l'interfaccia di localStorage (su CrazyGames il modulo Data dell'SDK),
  * così si può testare senza browser.
  */
+import { type Lingua } from '@giochi/carte';
 import { type Archivio } from '@giochi/crazygames';
 
 /** Partita corta, normale e lunga. */
@@ -33,6 +34,10 @@ export interface Progressi {
   serieMigliore: number;
   obiettivo: Obiettivo;
   aiuti: boolean;
+  /** Variante con accusi (napoletana, tris e poker di assi, 2 e 3). */
+  accusi: boolean;
+  /** Lingua scelta nel menu; null = quella del browser. */
+  lingua: Lingua | null;
   tutorialVisto: boolean;
   /** Suggerimenti di gioco già mostrati (si vedono una volta sola). */
   consigliVisti: string[];
@@ -57,6 +62,8 @@ export function progressiIniziali(): Progressi {
     serieMigliore: 0,
     obiettivo: OBIETTIVO_PREDEFINITO,
     aiuti: true,
+    accusi: false,
+    lingua: null,
     tutorialVisto: false,
     consigliVisti: [],
     sfida: { giorno: '', migliore: null, giorniDiFila: 0, ultimoGiorno: null },

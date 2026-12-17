@@ -16,6 +16,8 @@ interface CrazySdk {
     loadingStart(): void;
     loadingStop(): void;
     happytime(): void;
+    settings?: { muteAudio?: boolean };
+    addSettingsChangeListener?(ascolta: (s: { muteAudio?: boolean }) => void): void;
   };
   data?: Archivio;
   user?: { systemInfo?: { device?: { type?: string } } };
@@ -100,6 +102,15 @@ export const crazy = {
   gameplayStart: () => sdk?.game.gameplayStart(),
   /** Fine della fase di gioco (menu, pausa, fine partita). */
   gameplayStop: () => sdk?.game.gameplayStop(),
+  /**
+   * Segue l'impostazione muteAudio della piattaforma (obbligatoria per il Full Launch):
+   * chiama subito `ascolta` con il valore attuale e poi a ogni cambiamento.
+   */
+  seguiMuto(ascolta: (muto: boolean) => void): void {
+    if (!sdk) return;
+    ascolta(sdk.game.settings?.muteAudio === true);
+    sdk.game.addSettingsChangeListener?.((s) => ascolta(s.muteAudio === true));
+  },
   /** Momento di festa (es. vittoria). */
   happytime: () => sdk?.game.happytime(),
 

@@ -19,7 +19,8 @@ export const COLORI = {
   testoOro: '#f2d16b',
 } as const;
 
-export const FONT_TITOLI = "Georgia, 'Times New Roman', serif";
+/** Gelasio (libera, OFL) ha le stesse misure di Georgia: se non si carica, il ripiego non sposta niente. */
+export const FONT_TITOLI = "Gelasio, Georgia, 'Times New Roman', serif";
 
 /** Texture del tavolo da osteria: piano di legno e tovaglia a quadri bianchi e rossi. */
 export function creaTextureTovaglia(scene: Phaser.Scene, chiave: string, w: number, h: number): void {
@@ -241,8 +242,8 @@ export function creaTastoAudio(scene: Phaser.Scene, x: number, y: number, raggio
     const s = raggio / 28;
     g.fillStyle(0xfdf6e3, 1).fillRect(-14 * s, -6 * s, 8 * s, 12 * s);
     g.fillTriangle(-6 * s, -6 * s, 4 * s, -14 * s, 4 * s, 14 * s).fillTriangle(-6 * s, -6 * s, -6 * s, 6 * s, 4 * s, 14 * s);
-    g.lineStyle(3 * s, suoni.muto ? 0xe0574b : 0xfdf6e3, 1);
-    if (suoni.muto) {
+    g.lineStyle(3 * s, suoni.silenzioso ? 0xe0574b : 0xfdf6e3, 1);
+    if (suoni.silenzioso) {
       g.lineBetween(9 * s, -7 * s, 19 * s, 7 * s).lineBetween(9 * s, 7 * s, 19 * s, -7 * s);
     } else {
       g.beginPath().arc(4 * s, 0, 8 * s, -0.9, 0.9).strokePath();

@@ -39,10 +39,15 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 - Partita a 21 punti su più smazzate (`regole/incontro.ts`), con riepilogo tra una mano e l'altra.
 - Suoni sintetizzati con Web Audio (`packages/carte/src/suoni.ts`): carta, presa, mischiata, brusio del bar, vittoria e sconfitta; tasto per togliere l'audio, scelta salvata.
 - Grafica delle carte originale (stile napoletano semplificato), disegnata in SVG dal codice: nessun asset di terzi, quindi nessun problema di licenza. Le figure hanno il nome scritto (Fante, Cavallo, Re); 6 e 9 sono sottolineati.
-- SDK CrazyGames: caricamento, `gameplayStart/Stop`, `happytime` alla vittoria, pubblicità midgame su "Nuova partita" (audio sospeso durante lo spot).
+- Italiano e inglese (`src/testi.ts`, `packages/carte/src/lingua.ts`): lingua scelta dal browser, cambiabile dal menu e salvata.
+- Variante "Accusi" dal menu (`regole/accusi.ts`): napoletana (A-2-3 dello stesso seme, +1 per ogni carta in più della scala) e buongioco (tre o quattro Assi, Due o Tre). Non vale nella sfida del giorno.
+- Font Gelasio (OFL, stesse misure di Georgia) incluso nel pacchetto, anche dentro gli SVG delle carte; testi disegnati alla risoluzione reale dello schermo.
+- Desktop orizzontale: ai lati della scena verticale c'è il muro dell'osteria con la lavagna (ordine di presa e punti) e la mensola delle bottiglie (`index.html`).
+- SDK CrazyGames: `muteAudio` e `addSettingsChangeListener` rispettati, testo non selezionabile, audio ripreso al primo tocco su iOS, avvio anche se l'SDK non risponde entro 5 s. Caricamento, `gameplayStart/Stop`, `happytime` alla vittoria, pubblicità midgame su "Nuova partita" (audio sospeso durante lo spot).
 
 ## Prossimi passi
 
-- Variante con accusi (napoletana), Tressette a 4.
-- Traduzione in inglese e impaginazione orizzontale per il desktop.
-- Requisiti SDK ancora da fare: `muteAudio`, CSS anti-selezione, ripresa dell'audio su iOS.
+- Tressette a 4 (in coppia).
+- Altre lingue (es. spagnolo, croato) aggiungendo una colonna in `testi.ts`.
+- Impaginazione davvero orizzontale per il desktop, se i dati di CrazyGames lo chiedono.
+- Copertine e trailer di bozza in `/mnt/project-files/grafica/` (copertine/, trailer/).

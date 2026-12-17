@@ -1,4 +1,6 @@
+import { impostaLingua, linguaDelBrowser } from '@giochi/carte';
 import { crazy } from '@giochi/crazygames';
+import { aggiornaPagina } from '../pagina';
 import { type Progressi, leggiProgressi, progressiIniziali, salvaProgressi } from '../progressi';
 
 /**
@@ -10,6 +12,8 @@ let corrente: Progressi = progressiIniziali();
 export const stato = {
   carica(): void {
     corrente = leggiProgressi(crazy.archivio);
+    impostaLingua(corrente.lingua ?? linguaDelBrowser());
+    aggiornaPagina();
   },
 
   get progressi(): Progressi {

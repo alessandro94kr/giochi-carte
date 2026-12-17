@@ -7,10 +7,10 @@
 
 export type Momento = 'inizio' | 'prende' | 'perdePresa' | 'vince' | 'perde';
 
-export interface Battuta {
-  readonly it: string;
-  readonly en: string;
-}
+import { type Testo } from './lingua';
+
+/** Una battuta (o un nome) in tutte le lingue del gioco. */
+export type Battuta = Testo;
 
 export interface Personaggio {
   readonly id: string;

@@ -1,4 +1,5 @@
 import { type Carta, type Seme, creaMazzo, distribuisci, mischia, stessaCarta } from '@giochi/carte';
+import { type Accuso, puntiAccusi, trovaAccusi } from './accusi';
 import { TERZI_ULTIMA_PRESA, carteGiocabili, puntiDaTerzi, terzi, vincitorePresa } from './tressette';
 
 const GIOCATORI = 2;
@@ -41,14 +42,17 @@ export class PartitaDue {
   readonly scoperte: Carta[][] = [[], []];
   /** Semi a cui un giocatore non ha risposto (quindi non li ha), finché non ne pesca uno. */
   readonly semiMancanti: Set<Seme>[] = [new Set(), new Set()];
+  /** Accusi dichiarati con le carte di partenza (vuoti se la variante è spenta). */
+  readonly accusi: Accuso[][];
   tavolo: Giocata[] = [];
   turno = 0;
   ultimaPresaDi: number | null = null;
 
-  constructor(rng: () => number = Math.random, primo = 0) {
+  constructor(rng: () => number = Math.random, primo = 0, conAccusi = false) {
     this.mazzo = mischia(creaMazzo(), rng);
     this.mani = distribuisci(this.mazzo, GIOCATORI, CARTE_IN_MANO);
     this.turno = primo;
+    this.accusi = this.mani.map((m) => (conAccusi ? trovaAccusi(m) : []));
   }
 
   get finita(): boolean {
@@ -99,8 +103,10 @@ export class PartitaDue {
     return { presaDi: vince, terziPresa, pescate };
   }
 
+  /** Punti della smazzata: prese (in punti interi) più gli eventuali accusi. */
   punteggio(): [number, number] {
-    return [puntiDaTerzi(this.terziPresi[0]!), puntiDaTerzi(this.terziPresi[1]!)];
+    const punti = (g: number): number => puntiDaTerzi(this.terziPresi[g]!) + puntiAccusi(this.accusi[g]!);
+    return [punti(0), punti(1)];
   }
 }
 

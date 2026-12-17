@@ -4,7 +4,8 @@
  * Ogni finestra è un Container con profondità alta; chi la apre decide cosa fare alla chiusura.
  */
 import Phaser from 'phaser';
-import { type Carta, SEMI, type Valore } from '@giochi/carte';
+import { type Carta, SEMI, type Valore, t } from '@giochi/carte';
+import { PAGINE_REGOLE as TESTI_REGOLE, TESTI } from '../testi';
 import { COLORI, FONT_TITOLI, creaBottone, creaPannello, textureCarta } from '@giochi/carte/phaser';
 
 const PROFONDITA_FINESTRA = 100;
@@ -23,43 +24,13 @@ const RISPOSTA: readonly Carta[] = [
 ];
 
 interface Pagina {
-  titolo: string;
-  testo: string;
   /** Carte da mostrare sotto al testo, nell'ordine. */
   carte?: readonly Carta[];
 }
 
-const PAGINE_REGOLE: readonly Pagina[] = [
-  {
-    titolo: 'Lo scopo',
-    testo:
-      'Si gioca in due con il mazzo italiano da 40 carte: quattro semi (coppe, denari, spade, bastoni) dall’Asso al Re. Vince chi arriva per primo ai punti della partita (21, o 11 o 31 se lo scegli nel menu), sommando più mani.',
-    carte: ASSI,
-  },
-  {
-    titolo: 'Chi prende',
-    testo:
-      'Uno gioca una carta, l’altro risponde. Prende la carta più forte del seme uscito per primo. Attenzione: nel Tressette la più forte è il 3, poi il 2, poi l’Asso e le figure.',
-    carte: ORDINE_PRESA,
-  },
-  {
-    titolo: 'Rispondere al seme',
-    testo:
-      'Se hai carte del seme uscito devi giocarne una (le altre diventano grigie). Se non ne hai, puoi giocare qualsiasi carta, ma non prendi: non c’è briscola. Qui sotto: esce il 5 di spade, l’Asso di spade prende; il 3 di bastoni no.',
-    carte: RISPOSTA,
-  },
-  {
-    titolo: 'I punti',
-    testo:
-      'Asso: 1 punto. 2, 3, Re, Cavallo e Fante: ⅓ di punto. Le altre carte: niente. Chi fa l’ultima presa guadagna 1 punto in più. In ogni mano ci sono 11 punti.',
-    carte: CARTE_CHE_VALGONO,
-  },
-  {
-    titolo: 'La pesca',
-    testo:
-      'Dopo ogni presa si pesca una carta dal mazzo: prima chi ha preso. La carta pescata si mostra all’avversario, quindi ricordatela! Finito il mazzo si giocano le carte rimaste.',
-  },
-];
+/** Illustrazioni delle pagine delle regole (i testi sono in testi.ts). */
+const ILLUSTRAZIONI: readonly Pagina[] = [{ carte: ASSI }, { carte: ORDINE_PRESA }, { carte: RISPOSTA }, { carte: CARTE_CHE_VALGONO }, {}];
+const PAGINE_REGOLE = TESTI_REGOLE.map((testi, i) => ({ ...testi, ...ILLUSTRAZIONI[i] }));
 
 function velo(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
   const { width, height } = scene.scale;
@@ -88,7 +59,7 @@ export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void): void {
     const pagina = PAGINE_REGOLE[i]!;
     contenuto.add(
       scene.add
-        .text(cx, cy - 340, `Come si gioca · ${i + 1}/${PAGINE_REGOLE.length}`, {
+        .text(cx, cy - 340, t(TESTI.comeSiGioca(i + 1, PAGINE_REGOLE.length)), {
           fontFamily: FONT_TITOLI,
           fontSize: '22px',
           fontStyle: 'italic',
@@ -97,11 +68,11 @@ export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void): void {
         .setOrigin(0.5),
     );
     contenuto.add(
-      scene.add.text(cx, cy - 290, pagina.titolo, { fontFamily: FONT_TITOLI, fontSize: '50px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
+      scene.add.text(cx, cy - 290, t(pagina.titolo), { fontFamily: FONT_TITOLI, fontSize: '50px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
     );
     contenuto.add(
       scene.add
-        .text(cx, cy - 230, pagina.testo, {
+        .text(cx, cy - 230, t(pagina.testo), {
           fontFamily: FONT_TITOLI,
           fontSize: '28px',
           color: INCHIOSTRO,
@@ -122,14 +93,14 @@ export function mostraRegole(scene: Phaser.Scene, allaFine?: () => void): void {
     });
     if (carte === ORDINE_PRESA) {
       contenuto.add(
-        scene.add.text(cx, cy + 245, 'più forte  ←                      →  più debole', { fontFamily: FONT_TITOLI, fontSize: '20px', fontStyle: 'italic', color: '#6b4206' }).setOrigin(0.5),
+        scene.add.text(cx, cy + 245, t(TESTI.piuForteDebole), { fontFamily: FONT_TITOLI, fontSize: '20px', fontStyle: 'italic', color: '#6b4206' }).setOrigin(0.5),
       );
     }
 
     const ultima = i === PAGINE_REGOLE.length - 1;
-    if (i > 0) contenuto.add(creaBottone(scene, cx - 150, cy + 340, 'Indietro', () => mostra(i - 1), { larghezza: 240, altezza: 76, dimensioneTesto: 30 }));
+    if (i > 0) contenuto.add(creaBottone(scene, cx - 150, cy + 340, t(TESTI.indietro), () => mostra(i - 1), { larghezza: 240, altezza: 76, dimensioneTesto: 30 }));
     contenuto.add(
-      creaBottone(scene, i > 0 ? cx + 150 : cx, cy + 340, ultima ? 'Si gioca!' : 'Avanti', () => (ultima ? chiudi() : mostra(i + 1)), {
+      creaBottone(scene, i > 0 ? cx + 150 : cx, cy + 340, t(ultima ? TESTI.siGioca : TESTI.avanti), () => (ultima ? chiudi() : mostra(i + 1)), {
         larghezza: 240,
         altezza: 76,
         dimensioneTesto: 30,
@@ -158,10 +129,10 @@ export function mostraPausa(scene: Phaser.Scene, azioni: AzioniPausa): void {
   radice.add([
     velo(scene),
     creaPannello(scene, cx, cy, 520, 560),
-    scene.add.text(cx, cy - 190, 'Pausa', { fontFamily: FONT_TITOLI, fontSize: '56px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
-    creaBottone(scene, cx, cy - 60, 'Riprendi', esegui(azioni.riprendi), { larghezza: 360 }),
-    creaBottone(scene, cx, cy + 60, 'Regole', esegui(azioni.regole), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
-    creaBottone(scene, cx, cy + 170, 'Menu', esegui(azioni.menu), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
+    scene.add.text(cx, cy - 190, t(TESTI.pausa), { fontFamily: FONT_TITOLI, fontSize: '56px', fontStyle: 'bold', color: ROSSO_TITOLI }).setOrigin(0.5),
+    creaBottone(scene, cx, cy - 60, t(TESTI.riprendi), esegui(azioni.riprendi), { larghezza: 360 }),
+    creaBottone(scene, cx, cy + 60, t(TESTI.regole), esegui(azioni.regole), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
+    creaBottone(scene, cx, cy + 170, t(TESTI.menu), esegui(azioni.menu), { larghezza: 360, altezza: 80, dimensioneTesto: 36 }),
   ]);
 }
 
