@@ -145,7 +145,7 @@ function fante(seme: Seme): string {
     <circle cx="100" cy="142" r="2.4" fill="${ORO}"/><circle cx="100" cy="158" r="2.4" fill="${ORO}"/>
     <!-- braccia -->
     <path d="M74,132 Q58,160 64,182" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
-    <path d="M126,132 Q142,150 140,166" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
+    <path d="M126,132 Q140,150 134,166" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
     <circle cx="64" cy="184" r="6" fill="${PELLE}" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
     <!-- colletto e testa -->
     <path d="M86,124 Q100,134 114,124 L110,118 Q100,124 90,118 Z" fill="#ffffff" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
@@ -156,7 +156,7 @@ function fante(seme: Seme): string {
     <path d="M84,86 Q100,64 116,86 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="1.6"/>
     <path d="M112,80 Q128,58 140,62 Q128,68 116,84" fill="#ffffff" stroke="${INCHIOSTRO}" stroke-width="1.3"/>
     <!-- simbolo tenuto in mano -->
-    ${simbolo(seme, 133, 152, 1.0)}`;
+    ${inMano(seme, 134, 168)}`;
 }
 
 function cavallo(seme: Seme): string {
@@ -181,13 +181,13 @@ function cavallo(seme: Seme): string {
     <path d="M82,144 Q100,136 118,144 L116,196 Q100,202 84,196 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="2"/>
     <path d="M84,180 Q100,186 116,180" fill="none" stroke="${ORO}" stroke-width="3.5"/>
     <path d="M114,150 Q126,164 120,182" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
-    <path d="M86,150 Q70,140 66,122" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M86,150 Q74,140 72,122" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
     ${volto(100, 122)}
     <!-- elmo piumato -->
     <path d="M84,118 Q84,98 100,98 Q116,98 116,118 L112,114 Q100,108 88,114 Z" fill="#c9d3de" stroke="${INCHIOSTRO}" stroke-width="1.6"/>
     <path d="M100,98 Q96,82 108,76 Q106,86 112,92 Q106,92 100,98 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="1.2"/>
     <!-- simbolo alzato -->
-    ${simbolo(seme, 62, 102, 1.05)}</g>`;
+    ${inMano(seme, 72, 122, 0.85)}</g>`;
 }
 
 function re(seme: Seme): string {
@@ -205,7 +205,7 @@ function re(seme: Seme): string {
     <path d="M78,130 Q100,146 122,130 Q120,122 100,122 Q80,122 78,130 Z" fill="#ffffff" stroke="${INCHIOSTRO}" stroke-width="1.6"/>
     <circle cx="92" cy="132" r="1.4" fill="${INCHIOSTRO}"/><circle cx="108" cy="132" r="1.4" fill="${INCHIOSTRO}"/><circle cx="100" cy="136" r="1.4" fill="${INCHIOSTRO}"/>
     <!-- braccio con simbolo -->
-    <path d="M118,142 Q140,156 140,176" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
+    <path d="M118,142 Q138,156 134,176" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
     <path d="M82,142 Q66,168 84,186" fill="none" stroke="${p.scuro}" stroke-width="11" stroke-linecap="round"/>
     <circle cx="86" cy="187" r="6" fill="${PELLE}" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
     <!-- testa, barba, corona -->
@@ -215,7 +215,43 @@ function re(seme: Seme): string {
     <path d="M83,90 L83,70 L91,80 L100,64 L109,80 L117,70 L117,90 Z" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.8" stroke-linejoin="round"/>
     <rect x="83" y="86" width="34" height="6" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.4"/>
     <circle cx="100" cy="76" r="2.6" fill="#c0392b"/><circle cx="91" cy="89" r="1.8" fill="#28507a"/><circle cx="109" cy="89" r="1.8" fill="#2f6b3a"/>
-    ${simbolo(seme, 133, 168, 1.0)}`;
+    ${inMano(seme, 134, 178)}`;
+}
+
+
+/* Armi e oggetti impugnati dalle figure: (0,0) è il punto della mano. */
+
+function spadaLunga(): string {
+  return `
+    <path d="M-5,-13 L5,-13 L5,-92 L0,-105 L-5,-92 Z" fill="#d7e0ea" stroke="#13283f" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="0" y1="-16" x2="0" y2="-94" stroke="#8ea3b8" stroke-width="1.6"/>
+    <path d="M-20,-15 Q0,-9 20,-15 L20,-9 Q0,-4 -20,-9 Z" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.6"/>
+    <circle cx="-20" cy="-12" r="3.2" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.2"/>
+    <circle cx="20" cy="-12" r="3.2" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.2"/>
+    <rect x="-3.5" y="-6" width="7" height="15" rx="2" fill="#28507a" stroke="#13283f" stroke-width="1.4"/>
+    <circle cx="0" cy="12" r="5" fill="${ORO}" stroke="${ORO_SCURO}" stroke-width="1.4"/>`;
+}
+
+function bastoneLungo(): string {
+  return `
+    <path d="M-4,20 C-5,-20 -9,-58 -12,-78 C-14,-95 -2,-103 4,-101 C13,-98 15,-88 12,-77 C9,-55 5,-20 4,20 Z"
+      fill="#9a6331" stroke="#4d2f12" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M-7,-84 C-7,-92 -2,-96 3,-96" fill="none" stroke="#c8925a" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-9,-62 L-16,-67" stroke="#4d2f12" stroke-width="4" stroke-linecap="round"/>
+    <path d="M9,-48 L16,-53" stroke="#4d2f12" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-6,-30 L-12,-33" stroke="#4d2f12" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M-16,-67 C-23,-71 -24,-79 -19,-82 C-16,-76 -15,-71 -16,-67 Z" fill="#3f8f4c" stroke="#173a1e" stroke-width="1.1"/>
+    <path d="M16,-53 C23,-55 27,-62 23,-66 C19,-61 17,-57 16,-53 Z" fill="#3f8f4c" stroke="#173a1e" stroke-width="1.1"/>`;
+}
+
+/** L'oggetto del seme tenuto in mano da una figura: spade e bastoni lunghi come armi, coppe e denari grandi. */
+function inMano(seme: Seme, x: number, y: number, scala = 1): string {
+  const oggetto =
+    seme === 'spade' ? spadaLunga()
+    : seme === 'bastoni' ? bastoneLungo()
+    : `<g transform="translate(-6 -27) scale(1.4)">${SIMBOLI[seme]()}</g>`;
+  const mano = `<circle r="6.5" fill="${PELLE}" stroke="${INCHIOSTRO}" stroke-width="1.4"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${scala})">${oggetto}${mano}</g>`;
 }
 
 const NOMI_FIGURE: Record<number, string> = { 8: 'FANTE', 9: 'CAVALLO', 10: 'RE' };
