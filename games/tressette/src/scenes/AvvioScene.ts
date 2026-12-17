@@ -5,7 +5,7 @@ import { COLORI, FONT_TITOLI, creaBottone, creaPannello, creaPillola, creaTastoA
 import { crazy, initCrazyGames } from '@giochi/crazygames';
 import { OBIETTIVI, giornoDi, miglioreDiOggi, recordContro } from '../progressi';
 import { Incontro } from '../regole/incontro';
-import { TEXTURE, aggiornaFigure, caricaRisorse } from './risorse';
+import { TEXTURE, caricaRisorse } from './risorse';
 import { creaInterruttore, mostraRegole } from './sovrapposizioni';
 import { stato } from './stato';
 import { TESTI } from '../testi';
@@ -47,8 +47,6 @@ export class AvvioScene extends Phaser.Scene {
     crazy.loadingStop();
     crazy.seguiMuto((muto) => suoni.setMutoPiattaforma(muto));
     stato.carica();
-    // I salvataggi possono avere una lingua diversa da quella del browser.
-    await aggiornaFigure(this);
     // Si riparte dall'ultimo avversario sbloccato: è quello da battere.
     AvvioScene.scelto = stato.progressi.sbloccati - 1;
     AvvioScene.pronto = true;
@@ -79,10 +77,7 @@ export class AvvioScene extends Phaser.Scene {
       impostaLingua(prossima);
       stato.aggiorna((x) => ({ ...x, lingua: prossima }));
       aggiornaPagina();
-      void (async () => {
-        await aggiornaFigure(this);
-        this.scene.restart();
-      })();
+      this.scene.restart();
     });
   }
 

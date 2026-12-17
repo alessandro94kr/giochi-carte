@@ -34,7 +34,6 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 - Progressi salvati con il modulo Data dell'SDK (fuori da CrazyGames: localStorage): sblocchi, record per avversario, vittorie di fila, partita in corso tra una mano e l'altra, sfida del giorno (`src/progressi.ts`).
 - Sfida del giorno: una mano contro Zio Totò con lo stesso mazzo per tutti, migliore del giorno e giorni di fila.
 - Prima partita: una mano di prova con Peppino che spiega mentre si gioca (si può ripetere dall'ultima pagina delle regole).
-- Figure leggibili anche all'estero: in italiano 8, 9, 10 (FANTE, CAVALLO, RE), nelle altre lingue J, Kn, K (JACK, KNIGHT, KING).
 - Aiuti per chi non conosce il gioco (disattivabili): regole in 5 pagine, consigli che compaiono una volta, promemoria dell'ordine di presa, pallino verde sulle carte che prendono, carta vincente evidenziata, "+⅓" a ogni presa.
 - Pausa (Riprendi, Regole, Menu), suggerimento con pubblicità facoltativa, partita a 11, 21 o 31 punti, sul telefono primo tocco solleva e secondo gioca.
 - Tema "osteria italiana": tovaglia a quadri, tazzina e bicchiere di vino, avversari con ritratto e battute (`packages/carte/src/personaggi.ts`, testi già anche in inglese). Primo avversario: Nonno Peppino. Mano a ventaglio, animazioni di giocata e presa, schermate di inizio e fine.

@@ -1,7 +1,7 @@
 /**
  * Tutti i testi dell'interfaccia del Tressette, in italiano e inglese.
  * Le scene non scrivono mai testi direttamente: li prendono da qui con `t()`.
- * Le scritte sulle carte (FANTE, CAVALLO, RE oppure JACK, KNIGHT, KING) sono nella grafica del mazzo.
+ * Le scritte sulle carte (FANTE, CAVALLO, RE) restano in italiano: fanno parte del mazzo.
  */
 import { type Seme, type Testo, type Valore } from '@giochi/carte';
 import type { Accuso } from './regole/accusi';
@@ -51,7 +51,7 @@ export const TESTI = {
   }),
   piuForte: { it: 'Più forte:', en: 'Strongest:' },
   /** Nomi corti nell'ordine di presa 3, 2, A, Re, C, F, 7…4. */
-  promemoria: { it: '3 › 2 › A › Re › C › F › 7 › 6 › 5 › 4', en: '3 › 2 › A › K › Kn › J › 7 › 6 › 5 › 4' },
+  promemoria: { it: '3 › 2 › A › Re › C › F › 7 › 6 › 5 › 4', en: '3 › 2 › A › 10 › 9 › 8 › 7 › 6 › 5 › 4' },
   prese: (n: number): Testo => plurale(n, { it: '1 presa', en: '1 trick' }, { it: `${n} prese`, en: `${n} tricks` }),
   toccaATe: { it: 'Tocca a te', en: 'Your turn' },
   rispondi: { it: 'Rispondi', en: 'Your reply' },
@@ -105,7 +105,7 @@ export const PAGINE_REGOLE = [
     titolo: { it: 'Lo scopo', en: 'The goal' },
     testo: {
       it: 'Si gioca in due con il mazzo italiano da 40 carte: quattro semi (coppe, denari, spade, bastoni) dall’Asso al Re. Vince chi arriva per primo ai punti della partita (21, o 11 o 31 se lo scegli nel menu), sommando più mani.',
-      en: 'Two players, the 40-card Italian deck: four suits (cups, coins, swords, clubs), from Ace to King. Win the match by reaching the target score first (21, or 11 or 31 from the menu), over several hands.',
+      en: 'Two players, the 40-card Italian deck: four suits (cups, coins, swords, clubs), from Ace to 10 (the King). Win the match by reaching the target score first (21, or 11 or 31 from the menu), over several hands.',
     },
   },
   {
@@ -126,7 +126,7 @@ export const PAGINE_REGOLE = [
     titolo: { it: 'I punti', en: 'Scoring' },
     testo: {
       it: 'Asso: 1 punto. 2, 3, Re, Cavallo e Fante: ⅓ di punto. Le altre carte: niente. Chi fa l’ultima presa guadagna 1 punto in più. In ogni mano ci sono 11 punti.',
-      en: 'Ace: 1 point. 2, 3, King, Knight (Cavallo) and Jack (Fante): ⅓ point each. Other cards: nothing. The last trick is worth 1 extra point. Each hand has 11 points in total.',
+      en: 'Ace: 1 point. 2, 3 and the face cards 8, 9, 10 (Jack, Knight, King): ⅓ point each. Other cards: nothing. The last trick is worth 1 extra point. Each hand has 11 points in total.',
     },
   },
   {
@@ -142,7 +142,7 @@ export const PAGINE_REGOLE = [
 export const CONSIGLI = {
   uscita: {
     it: 'Tocca a te: gioca una carta qualsiasi. Prende la più forte del seme uscito: 3, poi 2, Asso, Re, Cavallo, Fante, 7… fino al 4.',
-    en: 'Your turn: play any card. The highest card of the suit led wins: 3, then 2, Ace, King, Knight, Jack, 7… down to 4.',
+    en: 'Your turn: play any card. The highest card of the suit led wins: 3, then 2, Ace, 10, 9, 8, 7… down to 4.',
   },
   rispondi: {
     it: 'Devi rispondere con lo stesso seme: le altre carte sono grigie. Le carte con il pallino verde prendono.',
@@ -176,7 +176,7 @@ export const GUIDA = {
   },
   ordine: {
     it: 'Prende la carta più forte del seme uscito per primo. Ma attento: il 3 è la più forte, poi il 2, l’Asso e il Re. L’ordine è scritto qui sopra il tavolo.',
-    en: 'The highest card of the suit led wins. But careful: the 3 is the strongest, then the 2, the Ace and the King. The order is written just above the table.',
+    en: 'The highest card of the suit led wins. But careful: the 3 is the strongest, then the 2, the Ace and the 10. The order is written just above the table.',
   },
   fine: (mio: number, suo: number, obiettivo: number): Testo => ({
     it: `Mano finita: tu ${mio}, io ${suo}. Una partita vera si gioca su più mani, finché qualcuno arriva a ${obiettivo} punti. Ora sai tutto: giochiamo sul serio?`,

@@ -254,38 +254,26 @@ function inMano(seme: Seme, x: number, y: number, scala = 1): string {
   return `<g transform="translate(${x} ${y}) scale(${scala})">${oggetto}${mano}</g>`;
 }
 
-/**
- * Come si scrivono le figure. "numeri" è il mazzo napoletano classico (8, 9, 10 e FANTE, CAVALLO, RE);
- * "lettere" è per chi non conosce le carte italiane: J, Kn, K e JACK, KNIGHT, KING.
- */
-export type StileFigure = 'numeri' | 'lettere';
-
-const NOMI_FIGURE: Record<StileFigure, Record<number, string>> = {
-  numeri: { 8: 'FANTE', 9: 'CAVALLO', 10: 'RE' },
-  lettere: { 8: 'JACK', 9: 'KNIGHT', 10: 'KING' },
-};
-const LETTERE_FIGURE: Record<number, string> = { 8: 'J', 9: 'Kn', 10: 'K' };
+const NOMI_FIGURE: Record<number, string> = { 8: 'FANTE', 9: 'CAVALLO', 10: 'RE' };
 const FIGURE: Record<number, (s: Seme) => string> = { 8: fante, 9: cavallo, 10: re };
 
 /* ------------------------------------------------------------------ */
 /* Composizione della carta                                            */
 /* ------------------------------------------------------------------ */
 
-function indiceAngolo(valore: Valore, seme: Seme, stile: StileFigure): string {
+function indiceAngolo(valore: Valore, seme: Seme): string {
   const p = PALETTE[seme];
-  const lettera = stile === 'lettere' ? LETTERE_FIGURE[valore] : undefined;
-  const etichetta = lettera ?? `${valore}`;
-  // Il 10 (e "Kn") ha la stessa altezza degli altri, ristretto in orizzontale per stare nell'angolo.
-  const stretto = etichetta.length > 1 ? 0.68 : 1;
+  // Il 10 ha la stessa altezza degli altri numeri, ristretto in orizzontale per stare nell'angolo.
+  const stretto = valore === 10 ? 0.68 : 1;
   const testo = (x: number, y: number) =>
-    `<text transform="translate(${x} ${y}) scale(${stretto} 1)" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="44" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${etichetta}</text>`;
+    `<text transform="translate(${x} ${y}) scale(${stretto} 1)" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="44" fill="${p.principale}" stroke="${CARTONCINO}" stroke-width="1" paint-order="stroke">${valore}</text>`;
   // 6 e 9 sottolineati, per distinguerli quando la carta è capovolta.
-  const sottolineato = !lettera && (valore === 6 || valore === 9) ? `<rect x="17" y="54" width="20" height="3" rx="1" fill="${p.principale}"/>` : '';
+  const sottolineato = valore === 6 || valore === 9 ? `<rect x="17" y="54" width="20" height="3" rx="1" fill="${p.principale}"/>` : '';
   const angolo = `${testo(27, 50)}${sottolineato}${simbolo(seme, 27, 74, 0.48)}`;
   return `${angolo}<g transform="rotate(180 ${CARTA_W / 2} ${CARTA_H / 2})">${angolo}</g>`;
 }
 
-function corpo(c: Carta, stile: StileFigure): string {
+function corpo(c: Carta): string {
   const p = PALETTE[c.seme];
   if (c.valore === 1) {
     return `
@@ -297,7 +285,7 @@ function corpo(c: Carta, stile: StileFigure): string {
     const s = SCALA_NUMERI[c.valore]!;
     return POSIZIONI[c.valore]!.map(([x, y]) => simbolo(c.seme, x, y, s)).join('');
   }
-  const nome = NOMI_FIGURE[stile][c.valore]!;
+  const nome = NOMI_FIGURE[c.valore]!;
   return `
     <clipPath id="riquadro-${idCarta(c)}"><rect x="44" y="40" width="112" height="226" rx="6"/></clipPath>
     <rect x="44" y="40" width="112" height="226" rx="6" fill="${p.tinta}"/>
@@ -311,13 +299,13 @@ function corpo(c: Carta, stile: StileFigure): string {
 }
 
 /** SVG completo di una carta scoperta. */
-export function svgCarta(c: Carta, stile: StileFigure = 'numeri'): string {
+export function svgCarta(c: Carta): string {
   const p = PALETTE[c.seme];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CARTA_W} ${CARTA_H}" width="${CARTA_W}" height="${CARTA_H}">
   <rect x="1.5" y="1.5" width="${CARTA_W - 3}" height="${CARTA_H - 3}" rx="14" fill="${CARTONCINO}" stroke="#3a2a1c" stroke-width="3"/>
   <rect x="8" y="8" width="${CARTA_W - 16}" height="${CARTA_H - 16}" rx="9" fill="none" stroke="${p.principale}" stroke-width="1.6"/>
-  ${corpo(c, stile)}
-  ${indiceAngolo(c.valore, c.seme, stile)}
+  ${corpo(c)}
+  ${indiceAngolo(c.valore, c.seme)}
 </svg>`;
 }
 
