@@ -161,33 +161,45 @@ function fante(seme: Seme): string {
 
 function cavallo(seme: Seme): string {
   const p = PALETTE[seme];
-  // Ridotto e spostato a sinistra perché la testa del cavallo resti nel riquadro.
-  return `<g transform="translate(94 176) scale(0.86) translate(-100 -176)">
-    <!-- cavallo -->
-    <path d="M58,232 L62,258 M74,234 L72,260 M124,234 L128,260 M138,228 L144,256" stroke="#6e4524" stroke-width="7" stroke-linecap="round"/>
-    <path d="M58,258 h8 M68,260 h8 M124,260 h8 M140,256 h8" stroke="${INCHIOSTRO}" stroke-width="5" stroke-linecap="round"/>
+  // Cavallo impennato: il corpo ruota attorno agli zoccoli posteriori,
+  // il cavaliere si raddrizza in parte per restare in sella.
+  return `<g transform="translate(112 176) scale(0.8) translate(-100 -178)">
+   <g transform="rotate(-30 66 258)">
+    <!-- zampe posteriori (a terra) -->
+    <path d="M60,230 Q58,246 64,258 M76,232 Q78,248 72,260" fill="none" stroke="#6e4524" stroke-width="8" stroke-linecap="round"/>
+    <path d="M58,260 h10 M68,262 h10" stroke="${INCHIOSTRO}" stroke-width="5" stroke-linecap="round"/>
+    <!-- zampe anteriori piegate in aria -->
+    <path d="M126,226 L142,238 L132,252" fill="none" stroke="#6e4524" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M140,222 L158,230 L152,246" fill="none" stroke="#6e4524" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M128,253 l8,-3 M148,248 l8,-3" stroke="${INCHIOSTRO}" stroke-width="5" stroke-linecap="round"/>
+    <!-- corpo, coda, collo e testa -->
     <ellipse cx="100" cy="212" rx="48" ry="27" fill="#a4683a" stroke="${INCHIOSTRO}" stroke-width="2"/>
-    <path d="M56,206 Q40,214 42,240 Q50,226 58,222" fill="#3b2412" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
+    <path d="M56,206 Q34,218 40,248 Q48,230 58,222" fill="#3b2412" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
     <path d="M128,196 Q140,160 150,150 L166,160 Q172,168 166,176 L152,172 Q148,190 146,212 Z" fill="#a4683a" stroke="${INCHIOSTRO}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M130,196 Q136,166 148,150 Q144,146 142,140 L138,150 Q128,170 124,196 Z" fill="#3b2412"/>
     <circle cx="157" cy="160" r="1.9" fill="${INCHIOSTRO}"/>
     <path d="M149,150 L151,141 L155,150" fill="#a4683a" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
+    <path d="M165,170 Q168,173 166,175" fill="none" stroke="${INCHIOSTRO}" stroke-width="1.4"/>
     <path d="M150,166 L118,186" stroke="${p.scuro}" stroke-width="2"/>
     <!-- gualdrappa -->
     <path d="M78,192 Q100,184 122,192 L126,226 Q100,234 74,226 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="1.8"/>
     <path d="M76,220 Q100,228 124,220" fill="none" stroke="${ORO}" stroke-width="3.5"/>
     <!-- cavaliere -->
-    <path d="M88,198 L84,222" stroke="${p.scuro}" stroke-width="10" stroke-linecap="round"/>
-    <path d="M82,144 Q100,136 118,144 L116,196 Q100,202 84,196 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="2"/>
-    <path d="M84,180 Q100,186 116,180" fill="none" stroke="${ORO}" stroke-width="3.5"/>
-    <path d="M114,150 Q126,164 120,182" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
-    <path d="M86,150 Q74,140 72,122" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
-    ${volto(100, 122)}
-    <!-- elmo piumato -->
-    <path d="M84,118 Q84,98 100,98 Q116,98 116,118 L112,114 Q100,108 88,114 Z" fill="#c9d3de" stroke="${INCHIOSTRO}" stroke-width="1.6"/>
-    <path d="M100,98 Q96,82 108,76 Q106,86 112,92 Q106,92 100,98 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="1.2"/>
-    <!-- simbolo alzato -->
-    ${inMano(seme, 72, 122, 0.85)}</g>`;
+    <g transform="rotate(18 100 196)">
+      <path d="M88,198 L84,222" stroke="${p.scuro}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M82,144 Q100,136 118,144 L116,196 Q100,202 84,196 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="2"/>
+      <path d="M84,180 Q100,186 116,180" fill="none" stroke="${ORO}" stroke-width="3.5"/>
+      <path d="M114,150 Q126,164 120,182" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86,150 Q76,138 74,120" fill="none" stroke="${p.scuro}" stroke-width="9" stroke-linecap="round"/>
+      ${volto(100, 122)}
+      <!-- elmo piumato -->
+      <path d="M84,118 Q84,98 100,98 Q116,98 116,118 L112,114 Q100,108 88,114 Z" fill="#c9d3de" stroke="${INCHIOSTRO}" stroke-width="1.6"/>
+      <path d="M100,98 Q96,82 108,76 Q106,86 112,92 Q106,92 100,98 Z" fill="${p.principale}" stroke="${INCHIOSTRO}" stroke-width="1.2"/>
+      <!-- simbolo alzato -->
+      <g transform="rotate(32 72 122)">${inMano(seme, 74, 120, 0.85)}</g>
+    </g>
+   </g>
+  </g>`;
 }
 
 function re(seme: Seme): string {
