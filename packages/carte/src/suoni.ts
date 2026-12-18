@@ -14,6 +14,29 @@ let uscita: GainNode | null = null;
 let rumore: AudioBuffer | null = null;
 let ambiente: { sorgente: AudioBufferSourceNode; timer: number } | null = null;
 let muto = leggiMuto();
+/** Muto imposto dalla piattaforma (impostazione muteAudio di CrazyGames): vince sulla scelta del giocatore. */
+let mutoPiattaforma = false;
+/** Audio sospeso per un momento (pubblicità). */
+let sospeso = false;
+
+function volume(): number {
+  return muto || mutoPiattaforma || sospeso ? 0 : 1;
+}
+
+function applicaVolume(): void {
+  if (ctx && uscita) uscita.gain.setTargetAtTime(volume(), ctx.currentTime, 0.05);
+}
+
+/**
+ * iOS sospende l'audio quando si cambia app o arriva una chiamata, e lo lascia riprendere
+ * solo dentro un gesto del giocatore: a ogni tocco si prova a riprenderlo.
+ */
+function installaRipresa(c: AudioContext): void {
+  const riprendi = (): void => {
+    if (c.state !== 'running') void c.resume();
+  };
+  ['touchend', 'pointerup', 'keydown'].forEach((evento) => document.addEventListener(evento, riprendi, { passive: true }));
+}
 
 function leggiMuto(): boolean {
   try {
@@ -29,8 +52,9 @@ function prepara(): { c: AudioContext; out: GainNode; noise: AudioBuffer } | nul
     if (!Ctor) return null;
     ctx = new Ctor();
     uscita = ctx.createGain();
-    uscita.gain.value = muto ? 0 : 1;
+    uscita.gain.value = volume();
     uscita.connect(ctx.destination);
+    installaRipresa(ctx);
     rumore = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const dati = rumore.getChannelData(0);
     dati.forEach((_, i) => {
@@ -99,8 +123,20 @@ export const suoni = {
     if (a && a.c.state === 'suspended') void a.c.resume();
   },
 
+  /** Scelta del giocatore (tasto audio). */
   get muto(): boolean {
     return muto;
+  },
+
+  /** Vero se in questo momento non si sente nulla, per scelta del giocatore o della piattaforma. */
+  get silenzioso(): boolean {
+    return muto || mutoPiattaforma;
+  },
+
+  /** Impostazione della piattaforma: se è attiva, il tasto audio del gioco non può riaccendere il suono. */
+  setMutoPiattaforma(valore: boolean): void {
+    mutoPiattaforma = valore;
+    applicaVolume();
   },
 
   setMuto(valore: boolean): void {
@@ -110,13 +146,13 @@ export const suoni = {
     } catch {
       // archiviazione non disponibile: pazienza, vale solo per questa sessione
     }
-    if (ctx && uscita) uscita.gain.setTargetAtTime(valore ? 0 : 1, ctx.currentTime, 0.05);
+    applicaVolume();
   },
 
   /** Mette in pausa l'audio senza cambiare la scelta del giocatore (es. durante la pubblicità). */
-  sospendi(sospeso: boolean): void {
-    if (!ctx || !uscita) return;
-    uscita.gain.setTargetAtTime(sospeso || muto ? 0 : 1, ctx.currentTime, 0.05);
+  sospendi(valore: boolean): void {
+    sospeso = valore;
+    applicaVolume();
   },
 
   carta: (): void => fruscio(0, 2600, 0.14, 0.5),

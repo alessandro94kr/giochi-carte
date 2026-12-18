@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/gelasio": "^5.3.1",
     "@giochi/carte": "*",
     "@giochi/crazygames": "*",
     "phaser": "^4.3.0"
