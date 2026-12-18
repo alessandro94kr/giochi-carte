@@ -71,7 +71,7 @@ export class AvvioScene extends Phaser.Scene {
       .text(cx, 145, 'Tressette', { fontFamily: FONT_TITOLI, fontSize: '88px', fontStyle: 'bold italic', color: '#8e1f1f' })
       .setOrigin(0.5)
       .setShadow(3, 3, 'rgba(0,0,0,0.25)', 2);
-    this.add.text(cx, 218, t(TESTI.sottotitolo), { fontFamily: FONT_TITOLI, fontSize: '32px', fontStyle: 'italic', color: '#6b4206' }).setOrigin(0.5);
+    this.add.text(cx, 218, t(TESTI.sottotitolo), { fontFamily: FONT_TITOLI, fontSize: '34px', fontStyle: 'bold italic', color: '#6b4206' }).setOrigin(0.5);
 
     this.schedaAvversario(cx);
     this.bottoni(cx);

@@ -24,7 +24,8 @@ const plurale = (n: number, uno: Testo, molti: Testo): Testo => (n === 1 ? uno :
 
 export const TESTI = {
   caricamento: { it: 'Caricamento…', en: 'Loading…' },
-  sottotitolo: { it: 'al bar del paese', en: 'at the village bar' },
+  /** Fa parte del nome del gioco su CrazyGames ("Tressette: Italian Card Game"): uguale in tutte le lingue. */
+  sottotitolo: { it: 'Italian Card Game', en: 'Italian Card Game' },
   gioca: { it: 'Gioca', en: 'Play' },
   continua: (a: number, b: number): Testo => ({ it: `Continua ${a}–${b}`, en: `Continue ${a}–${b}` }),
   ricomincia: { it: 'ricomincia da capo', en: 'start over' },
