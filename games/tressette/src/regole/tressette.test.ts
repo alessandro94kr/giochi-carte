@@ -36,3 +36,18 @@ describe('regole del Tressette', () => {
     expect(a + b).toBeLessThanOrEqual(11);
   });
 });
+
+describe('pesca scoperta', () => {
+  it('chi pesca mostra la carta; chi non risponde al seme risulta senza quel seme', () => {
+    const p = new PartitaDue(creaRng(3));
+    const uscita = p.mani[0]![0]!;
+    p.gioca(0, uscita);
+    const risposta = sceltaIA(p, 1);
+    const esito = p.gioca(1, risposta);
+    expect(esito.pescate).toHaveLength(2);
+    expect(esito.pescate[0]!.giocatore).toBe(esito.presaDi);
+    esito.pescate.forEach(({ giocatore, carta }) => expect(p.scoperte[giocatore]).toContainEqual(carta));
+    if (risposta.seme !== uscita.seme) expect(p.semiMancanti[1]!.has(uscita.seme) || p.scoperte[1]!.some((c) => c.seme === uscita.seme)).toBe(true);
+    expect(p.uscite).toEqual([uscita, risposta]);
+  });
+});
