@@ -68,6 +68,7 @@ import {
   T_PAUSA_PRESA,
   T_RACCOLTA,
   T_PESCA,
+  T_MOSTRA_PESCATA,
   T_TRA_PESCATE,
   T_DISTRIBUZIONE,
   T_TRA_CARTE_DISTRIBUITE,
@@ -122,6 +123,9 @@ export class TavoloScene extends Phaser.Scene {
   private inPausa = false;
   /** Carte appena pescate o distribuite: non si disegnano finché l'animazione non arriva. */
   private nascoste: Carta[] = [];
+  /** Carta appena pescata dall'avversario: si vede per un attimo, poi va ricordata. */
+  private inMostra: Carta[] = [];
+  private copri: Phaser.Time.TimerEvent | null = null;
   /** Sul telefono il primo tocco solleva la carta, il secondo la gioca. */
   private selezionata: Carta | null = null;
   private suggerita: Carta | null = null;
@@ -148,6 +152,8 @@ export class TavoloScene extends Phaser.Scene {
     this.guidata = dati.guidata ?? false;
     this.poi = dati.poi;
     this.spiegati = new Set();
+    this.inMostra = [];
+    this.copri = null;
     this.incontro = dati.incontro ?? new Incontro(stato.progressi.obiettivo);
   }
 
@@ -244,12 +250,12 @@ export class TavoloScene extends Phaser.Scene {
     this.disegnaMucchio(IO);
     if (this.aiuti) this.disegnaPromemoria(width);
 
-    // Mano dell'avversario: coperta, tranne le carte che gli abbiamo visto pescare.
+    // Mano dell'avversario: coperta, tranne la carta che gli abbiamo appena visto pescare.
     const manoAvv = p.mani[IA]!;
     const posAvv = this.posizioniAvversario(manoAvv.length);
     manoAvv.forEach((c, i) => {
       if (this.nascosta(c)) return;
-      const scoperta = p.scoperte[IA]!.some((s) => stessaCarta(s, c));
+      const scoperta = this.inMostra.some((s) => stessaCarta(s, c));
       const pos = posAvv[i]!;
       this.disegnaCarta(scoperta ? c : null, pos.x, pos.y, W_AVV, H_AVV).setAngle(pos.angolo ?? 0);
     });
@@ -541,6 +547,20 @@ export class TavoloScene extends Phaser.Scene {
     });
     await Promise.all(voli);
     this.nascoste = [];
+    this.copri?.remove();
+    this.copri = null;
+    this.inMostra = esito.pescate.filter((x) => x.giocatore === IA).map((x) => x.carta);
+  }
+
+  /** Dopo un attimo la carta pescata dall'avversario si gira: da qui in poi va ricordata. */
+  private copriPescata(): void {
+    if (this.inMostra.length === 0) return;
+    this.copri?.remove();
+    this.copri = this.time.delayedCall(T_MOSTRA_PESCATA, () => {
+      this.copri = null;
+      this.inMostra = [];
+      this.ridisegna();
+    });
   }
 
   /** "+1⅓" che sale dal mucchio di chi ha preso. */
@@ -615,6 +635,7 @@ export class TavoloScene extends Phaser.Scene {
     if (esito.pescate.length > 0) await this.consigliaUnaVolta('pesca');
     if (esito.pescate.length > 0 && p.mazzo.length === 0) await this.consigliaUnaVolta('ultima');
     this.ridisegna();
+    this.copriPescata();
     this.prossimaMossa();
   }
 

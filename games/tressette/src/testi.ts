@@ -174,8 +174,8 @@ export const CONSIGLI = {
     en: 'Trick won! Aces are worth 1 point; 2s, 3s and face cards ⅓. Other cards are worth nothing.',
   },
   pesca: {
-    it: 'Dopo ogni presa si pesca. Le carte pescate dall’avversario si vedono: restano scoperte nella sua mano.',
-    en: 'After each trick you both draw. Your opponent’s drawn cards stay face up in their hand.',
+    it: 'Dopo ogni presa si pesca. La carta pescata dall’avversario si vede per un attimo, poi si gira: ricordatela!',
+    en: 'After each trick you both draw. Your opponent’s card is shown for a moment, then turned over: remember it!',
   },
   ultima: {
     it: 'Il mazzo è finito: ora chi fa l’ultima presa guadagna 1 punto in più.',

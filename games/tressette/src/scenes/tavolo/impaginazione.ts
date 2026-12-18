@@ -55,6 +55,8 @@ export const T_GIOCATA = 260;
 export const T_PAUSA_PRESA = 750;
 export const T_RACCOLTA = 320;
 export const T_PESCA = 300;
+/** Quanto resta scoperta la carta pescata dall'avversario prima di girarsi. */
+export const T_MOSTRA_PESCATA = 2400;
 export const T_TRA_PESCATE = 160;
 export const T_DISTRIBUZIONE = 220;
 export const T_TRA_CARTE_DISTRIBUITE = 45;
