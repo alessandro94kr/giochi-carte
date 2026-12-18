@@ -54,11 +54,11 @@ const out = process.argv[2] || __dirname + '/';
   const verticale = (w, h) => pagina(w, h, `
     <div class="muro"></div>
     <div class="boiserie" style="top:${h*0.6}px;height:${h*0.14}px"></div>
-    <div style="position:absolute;left:0;right:0;top:${h*0.04}px;text-align:center;z-index:12">
+    <div style="position:absolute;left:0;right:0;top:${h*0.115}px;text-align:center;z-index:12">
       <div class="titolo" style="font-size:${w*0.2}px">Tressette</div>
       <div class="sotto" style="font-size:${w*0.042}px;margin-top:${w*0.03}px">ITALIAN CARD GAME</div>
     </div>
-    <img src="${U.busto}" style="position:absolute;left:${w*0.1}px;top:${h*0.26}px;width:${w*0.8}px;height:${w*0.96}px;z-index:5;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))">
+    <img src="${U.busto}" style="position:absolute;left:${w*0.1}px;top:${h*0.31}px;width:${w*0.8}px;height:${w*0.96}px;z-index:5;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))">
     <div class="tovaglia" style="top:${h*0.72}px;height:${h*0.9}px;z-index:4"></div>
     ${carta(U.re, w*0.24, w*0.12, h*0.7, -16, 8)}${carta(U.asso, w*0.24, w*0.38, h*0.68, 2, 9)}${carta(U.tre, w*0.26, w*0.63, h*0.69, 16, 10)}
   `);
@@ -69,9 +69,9 @@ const out = process.argv[2] || __dirname + '/';
     <img src="${U.busto}" style="position:absolute;left:${w*0.02}px;top:${h*0.3}px;width:${w*0.6}px;height:${w*0.72}px;z-index:5;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))">
     <div class="tovaglia" style="top:${h*0.76}px;height:${h*0.9}px;z-index:4"></div>
     ${carta(U.asso, w*0.2, w*0.56, h*0.56, -8, 9)}${carta(U.tre, w*0.22, w*0.74, h*0.55, 14, 10)}
-    <div style="position:absolute;left:0;right:0;top:${h*0.04}px;text-align:center;z-index:12">
-      <div class="titolo" style="font-size:${w*0.19}px">Tressette</div>
-      <div class="sotto" style="font-size:${w*0.04}px;margin-top:${w*0.025}px">ITALIAN CARD GAME</div>
+    <div style="position:absolute;right:${w*0.04}px;top:${h*0.07}px;text-align:center;z-index:12">
+      <div class="titolo" style="font-size:${w*0.14}px">Tressette</div>
+      <div class="sotto" style="font-size:${w*0.03}px;margin-top:${w*0.02}px">ITALIAN CARD GAME</div>
     </div>`);
 
   for (const [w, h, nome, f] of [[1920, 1080, 'copertina-1920x1080', orizzontale], [800, 1200, 'copertina-800x1200', verticale], [800, 800, 'copertina-800x800', quadrata]]) {
