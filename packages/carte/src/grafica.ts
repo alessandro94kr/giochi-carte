@@ -309,10 +309,16 @@ export function svgCarta(c: Carta): string {
 </svg>`;
 }
 
-/** SVG del dorso, uguale per tutte le carte. */
-export function svgDorso(): string {
-  const rosso = '#8e1f1f';
-  const rossoScuro = '#5c1212';
+/** Colori del dorso: fondo e ovale centrale (più scuro). */
+export interface ColoriDorso {
+  readonly fondo: string;
+  readonly scuro: string;
+}
+
+/** SVG del dorso, uguale per tutte le carte; rosso se non si sceglie un altro colore. */
+export function svgDorso(colori: ColoriDorso = { fondo: '#8e1f1f', scuro: '#5c1212' }): string {
+  const rosso = colori.fondo;
+  const rossoScuro = colori.scuro;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CARTA_W} ${CARTA_H}" width="${CARTA_W}" height="${CARTA_H}">
   <defs>
     <pattern id="rombi" width="20" height="20" patternUnits="userSpaceOnUse">

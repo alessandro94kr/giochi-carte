@@ -5,6 +5,7 @@
  */
 import { type Lingua } from '@giochi/carte';
 import { type Archivio } from '@giochi/crazygames';
+import { SCELTE_INIZIALI, type Scelte, sbloccaOggetti } from './collezione';
 
 /** Partita corta, normale e lunga. */
 const PARTITA_CORTA = 11;
@@ -43,10 +44,16 @@ export interface Progressi {
   consigliVisti: string[];
   sfida: { giorno: string; migliore: number | null; giorniDiFila: number; ultimoGiorno: string | null };
   inCorso: PartitaSalvata | null;
+  /** Oggetti sbloccati giocando (tovaglie, dorsi, cose sul tavolo); quelli iniziali non ci sono. */
+  collezione: string[];
+  scelte: Scelte;
+  /** C'è qualcosa di nuovo nella collezione che il giocatore non ha ancora visto. */
+  novitaCollezione: boolean;
 }
 
 const CHIAVE = 'tressette:progressi';
-const OBIETTIVO_PREDEFINITO: Obiettivo = PARTITA_NORMALE;
+/** Si parte con la partita corta: chi non conosce il gioco finisce in pochi minuti. */
+const OBIETTIVO_PREDEFINITO: Obiettivo = PARTITA_CORTA;
 /** Hash FNV-1a a 32 bit, per ricavare il seme dalla data. */
 const FNV_BASE = 2166136261;
 const FNV_PRIMO = 16777619;
@@ -68,6 +75,9 @@ export function progressiIniziali(): Progressi {
     consigliVisti: [],
     sfida: { giorno: '', migliore: null, giorniDiFila: 0, ultimoGiorno: null },
     inCorso: null,
+    collezione: [],
+    scelte: { ...SCELTE_INIZIALI },
+    novitaCollezione: false,
   };
 }
 
@@ -75,8 +85,11 @@ export function leggiProgressi(archivio: Archivio): Progressi {
   try {
     const testo = archivio.getItem(CHIAVE);
     if (!testo) return progressiIniziali();
-    // Unione con i valori iniziali: i salvataggi vecchi ricevono i campi nuovi.
-    return { ...progressiIniziali(), ...(JSON.parse(testo) as Partial<Progressi>) };
+    // Unione con i valori iniziali: i salvataggi vecchi ricevono i campi nuovi
+    // (e gli oggetti che si erano già guadagnati prima che esistesse la collezione).
+    const letti = JSON.parse(testo) as Partial<Progressi>;
+    const iniziali = progressiIniziali();
+    return sbloccaOggetti({ ...iniziali, ...letti, scelte: { ...iniziali.scelte, ...letti.scelte } });
   } catch {
     return progressiIniziali();
   }
@@ -99,14 +112,14 @@ export function registraPartita(p: Progressi, indiceAvversario: number, id: stri
   const r = recordContro(p, id);
   const serie = vinta ? p.serie + 1 : 0;
   const sbloccaProssimo = vinta && indiceAvversario + 1 === p.sbloccati && p.sbloccati < totaleAvversari;
-  return {
+  return sbloccaOggetti({
     ...p,
     record: { ...p.record, [id]: vinta ? { ...r, vinte: r.vinte + 1 } : { ...r, perse: r.perse + 1 } },
     serie,
     serieMigliore: Math.max(p.serieMigliore, serie),
     sbloccati: sbloccaProssimo ? p.sbloccati + 1 : p.sbloccati,
     inCorso: null,
-  };
+  });
 }
 
 /** Data locale in formato AAAA-MM-GG: stessa sfida per tutti nello stesso giorno. */
@@ -135,7 +148,7 @@ export function registraSfida(p: Progressi, giorno: string, punti: number): Prog
   const stessoGiorno = p.sfida.giorno === giorno;
   const migliore = stessoGiorno && p.sfida.migliore !== null ? Math.max(p.sfida.migliore, punti) : punti;
   const giorniDiFila = contaGiorniDiFila(p.sfida.giorniDiFila, p.sfida.ultimoGiorno, giorno);
-  return { ...p, sfida: { giorno, migliore, giorniDiFila, ultimoGiorno: giorno } };
+  return sbloccaOggetti({ ...p, sfida: { giorno, migliore, giorniDiFila, ultimoGiorno: giorno } });
 }
 
 /** Migliore di oggi, oppure null se oggi la sfida non è ancora stata giocata. */

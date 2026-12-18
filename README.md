@@ -38,7 +38,8 @@ npm run build:scopa # build in games/scopa/dist
 - Sfida del giorno: una mano contro Zio Totò con lo stesso mazzo per tutti, migliore del giorno e giorni di fila.
 - Prima partita: una mano di prova con Peppino che spiega mentre si gioca (si può ripetere dall'ultima pagina delle regole).
 - Aiuti per chi non conosce il gioco (disattivabili): regole in 5 pagine, consigli che compaiono una volta, promemoria dell'ordine di presa, pallino verde sulle carte che prendono, carta vincente evidenziata, "+⅓" a ogni presa.
-- Pausa (Riprendi, Regole, Menu); Aiuto (carta suggerita) e Annulla (riprende l'ultima carta) con pubblicità facoltativa, una volta ciascuno per mano; partita a 11, 21 o 31 punti, sul telefono primo tocco solleva e secondo gioca.
+- Pausa (Riprendi, Regole, Menu); Aiuto (carta suggerita) e Annulla (riprende l'ultima carta) con pubblicità facoltativa, una volta ciascuno per mano; partita a 11 (predefinita), 21 o 31 punti, sul telefono primo tocco solleva e secondo gioca.
+- "La tua osteria": 16 oggetti da sbloccare giocando (tovaglie, dorsi delle carte, da mangiare e da bere sul tavolo), annunciati quando si guadagnano; logica in `games/tressette/src/collezione.ts`, disegni in `scenes/decorazioni.ts`.
 - Tema "osteria italiana": tovaglia a quadri, tazzina e bicchiere di vino, avversari con ritratto e battute (`packages/carte/src/personaggi.ts`, testi già anche in inglese). Primo avversario: Nonno Peppino. Mano a ventaglio, animazioni di giocata e presa, schermate di inizio e fine.
 - Partita a 21 punti su più smazzate (`regole/incontro.ts`), con riepilogo tra una mano e l'altra.
 - Suoni sintetizzati con Web Audio (`packages/carte/src/suoni.ts`): carta, presa, mischiata, brusio del bar, vittoria e sconfitta; tasto per togliere l'audio, scelta salvata.

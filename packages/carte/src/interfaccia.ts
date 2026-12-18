@@ -22,8 +22,11 @@ export const COLORI = {
 /** Gelasio (libera, OFL) ha le stesse misure di Georgia: se non si carica, il ripiego non sposta niente. */
 export const FONT_TITOLI = "Gelasio, Georgia, 'Times New Roman', serif";
 
-/** Texture del tavolo da osteria: piano di legno e tovaglia a quadri bianchi e rossi. */
-export function creaTextureTovaglia(scene: Phaser.Scene, chiave: string, w: number, h: number): void {
+/** Colore delle bande della tovaglia a quadri (rgba semitrasparente: dove si incrociano è pieno). */
+export const BANDE_TOVAGLIA = 'rgba(176,38,30,0.42)';
+
+/** Texture del tavolo da osteria: piano di legno e tovaglia a quadri bianchi e (di solito) rossi. */
+export function creaTextureTovaglia(scene: Phaser.Scene, chiave: string, w: number, h: number, bande: string = BANDE_TOVAGLIA): void {
   if (scene.textures.exists(chiave)) return;
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -63,7 +66,7 @@ export function creaTextureTovaglia(scene: Phaser.Scene, chiave: string, w: numb
   ctx.beginPath();
   ctx.rect(bordo, bordo, tw, th);
   ctx.clip();
-  ctx.fillStyle = 'rgba(176,38,30,0.42)';
+  ctx.fillStyle = bande;
   const righe = Array.from({ length: Math.ceil(th / lato / 2) + 1 }, (_, i) => bordo + i * 2 * lato);
   const colonne = Array.from({ length: Math.ceil(tw / lato / 2) + 1 }, (_, i) => bordo + i * 2 * lato);
   righe.forEach((y) => ctx.fillRect(bordo, y, tw, lato));
