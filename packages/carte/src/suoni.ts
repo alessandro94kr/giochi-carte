@@ -173,6 +173,12 @@ export const suoni = {
     tremolo(0.96, NOTE.C6!, 10, 0.24);
   },
 
+  /** Piccola fanfara per una scopa (tavolo pulito): più corta della vittoria. */
+  scopa(): void {
+    fruscio(0, 1400, 0.1, 0.55);
+    ['E5', 'G5', 'C6'].forEach((n, i) => tremolo(0.12 + i * 0.13, NOTE[n]!, 3, 0.18));
+  },
+
   sconfitta(): void {
     ['G4', 'F4', 'E4', 'D4'].forEach((n, i) => nota(i * 0.38, NOTE[n]!, i === 3 ? 0.9 : 0.34, 0.14, 'sawtooth'));
   },

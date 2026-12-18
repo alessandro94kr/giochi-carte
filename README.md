@@ -1,6 +1,6 @@
 # Giochi di carte
 
-Giochi di carte italiani per browser, pensati per [CrazyGames](https://www.crazygames.com/): prima il **Tressette**, poi Briscola e Scopa sullo stesso codice.
+Giochi di carte italiani per browser, pensati per [CrazyGames](https://www.crazygames.com/): **Tressette** e **Scopa** (giochi separati, stesso codice di base), poi la Briscola.
 
 Stack: [Phaser 4](https://phaser.io/) + TypeScript + Vite, monorepo con npm workspaces.
 
@@ -13,6 +13,7 @@ packages/
   crazygames/   involucro dell'SDK CrazyGames v3; fuori da CrazyGames le chiamate non fanno nulla
 games/
   tressette/    il gioco: regole (src/regole), IA, scene Phaser (src/scenes)
+  scopa/        la Scopa: stesso impianto (regole, IA, scene), stessi personaggi e osteria
 ```
 
 Un nuovo gioco (es. `games/briscola`) si crea copiando `games/tressette`, tenendo le scene e riscrivendo `src/regole`.
@@ -25,6 +26,8 @@ npm run dev        # Tressette in sviluppo su http://localhost:5173
 npm test           # test delle regole (Vitest)
 npm run typecheck
 npm run build      # build in games/tressette/dist, da zippare per CrazyGames / itch.io
+npm run dev:scopa  # la Scopa in sviluppo
+npm run build:scopa # build in games/scopa/dist
 ```
 
 ## Stato
@@ -46,6 +49,14 @@ npm run build      # build in games/tressette/dist, da zippare per CrazyGames / 
 - Font Gelasio (OFL, stesse misure di Georgia) incluso nel pacchetto, anche dentro gli SVG delle carte; testi disegnati alla risoluzione reale dello schermo.
 - Desktop orizzontale: ai lati della scena verticale c'è il muro dell'osteria con la lavagna (ordine di presa e punti) e la mensola delle bottiglie (`index.html`).
 - SDK CrazyGames: `muteAudio` e `addSettingsChangeListener` rispettati, testo non selezionabile, audio ripreso al primo tocco su iOS, avvio anche se l'SDK non risponde entro 5 s. Caricamento, `gameplayStart/Stop`, `happytime` alla vittoria, pubblicità midgame su "Nuova partita" (audio sospeso durante lo spot).
+
+## Scopa
+
+- Scopa a due giocatori: 3 carte a testa e 4 in tavola, presa della carta uguale (obbligatoria se c'è) o della somma, scopa, a fine mano il resto del tavolo a chi ha preso per ultimo. Con tre o quattro Re in tavola all'inizio si rimescola.
+- Punti: carte, denari, Settebello, primiera, scope; riepilogo di fine mano voce per voce, con una riga di spiegazione per chi non conosce il gioco. Partita a 11 (o 16, 21 dal menu).
+- Stessi quattro avversari del Tressette con IA a quattro livelli (`games/scopa/src/regole/ia.ts`): principiante, presa migliore senza lasciare scope facili, memoria delle carte uscite, finale esatto all'ultima distribuzione. Battute apposta per le scope.
+- Per chi impara: mano di prova con Peppino (mazzo preparato: al primo giro c'è una presa uguale e una con la somma), anteprima di cosa prende ogni carta (carte illuminate in tavola e "7 prende 3 + 4"), pallino verde sulle carte che prendono e dorato su quelle che fanno scopa, scelta a figure quando una carta prende in più modi, regole in 6 pagine con le carte disegnate.
+- Come nel Tressette: sfida del giorno, Aiuto e Annulla con pubblicità facoltativa, pausa, salvataggi (`scopa:progressi`), italiano e inglese, lavagna ai lati sul desktop.
 
 ## Prossimi passi
 
